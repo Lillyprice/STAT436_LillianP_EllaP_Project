@@ -4,19 +4,50 @@ subtitle: "Median list price: history, backtest and outlook"
 format: 
   dashboard:
     scrolling: true
+server: shiny
 ---
 
 ```{r}
-#| include: false
-library(tidyverse)
-library(fpp3)
+#| context: setup
+library(shiny)
 library(plotly)
-library(htmlwidgets)
+library(dplyr)
+library(DT)
 ```
 
 
 ```{r}
-#| include: false
+#| context: setup
+#| 
+start_region <- "Denver, CO"   # metro selected when the app opens
+core_regions <- c("New York, NY", "Detroit, MI", "Dallas, TX", "Denver, CO", "Los Angeles, CA")
+
+blue <- "#2a78d6"; orange <- "#eb6834"; aqua <- "#1baf7a"
+ink <- "#0b0b0b"; ink2 <- "#52514e"; muted <- "#898781"; grid <- "#e1e0d9"; line_gray <- "#c3c2b7"
+
+usd <- function(x) paste0("$", formatC(x, format = "f", digits = 0, big.mark = ","))
+pct <- function(x, d = 1) paste0(ifelse(x >= 0, "+", "\u2212"), formatC(abs(x) * 100, format = "f", digits = d), "%")
+ann <- function(text, x, y, xanchor = "left", yanchor = "top", size = 13, color = ink2)
+  list(text = text, x = x, y = y, xref = "paper", yref = "paper", showarrow = FALSE,
+       xanchor = xanchor, yanchor = yanchor, align = "left", font = list(size = size, color = color))
+base_font <- list(family = "system-ui, -apple-system, Segoe UI, sans-serif", size = 13, color = ink2)
+css <- paste(
+  ".fc-bar { display: flex; flex-wrap: wrap; gap: 0 18px; align-items: flex-end; margin-bottom: 4px; }",
+  ".fc-bar .form-group { margin-bottom: 6px; }",
+  ".fc-stats { font-size: 0.9rem; color: #52514e; margin-bottom: 6px; }",
+  ".fc-note { font-size: 0.82rem; color: #52514e; margin-top: 4px; }",
+  "h3.fc-title { margin: 4px 0 2px; font-weight: 700; }",
+  sep = "\n")
+```
+
+
+
+
+```{r}
+#| context: data
+library(tidyverse)
+library(fpp3)
+
 # read in data
 raw <- read.csv("Metro_mlp_uc_sfrcondo_month.csv")
 raw <- raw[-1,]  # get rid of labels row
@@ -37,6 +68,7 @@ sampNoGaps <- raw |>
         "New York, NY", "Detroit, MI", "Dallas, TX", 
         "Denver, CO", "Los Angeles, CA", "Atlanta, GA", "Boston, MA", "Chicago, IL", "Houston, TX", "Minneapolis, MN", "Washington, DC"
       ))
+
 # put into a time series object
 ts5 <- sampNoGaps |> 
   dplyr::select(-c(1, 2, 4, 5)) |> 
@@ -63,19 +95,21 @@ stl_naive_fc <- stl_naive_fit |> forecast(new_data = test5)
 stl_naive_acc <- stl_naive_fc |>
   accuracy(ts5, measures = list(RMSE = RMSE, MAE = MAE, MAPE = MAPE, MASE = MASE))
 
-# ---- your project code: refit on all data, forecast ahead ------------------
+
 stl_Naive_full <- ts5 |> dplyr::select(-Date) |> model(
   `STL(annual) + NAIVE` = decomposition_model(
     STL(Value ~ trend() + season(period = 12), robust = TRUE),
     NAIVE(season_adjust))
 )
+
 forecast_horizon <- 12 
 
 futrue_fc <- stl_Naive_full |> forecast(h = forecast_horizon)
 ```
 
 ```{r}
-#| include: false
+#| context: data
+# region table
 geo <- tribble(
   ~region,             ~lat,   ~lon,        ~textpos,
   "Dallas, TX",        32.78,  -96.80, "top center",
@@ -93,15 +127,17 @@ geo <- tribble(
 ```
 
 ```{r}
-#| include: false
+#| context: data
 last_month <- max(ts5$Time)
 last_date  <- as.Date(last_month)
+first_date <- as.Date(min(ts5$Time))
 
 tidy_fc <- function(fc) {
   fc |> hilo(level = 80) |> unpack_hilo(`80%`) |> as_tibble() |>
     transmute(region = RegionName, date = as.Date(Time),
               mean = .mean, lo80 = `80%_lower`, hi80 = `80%_upper`)
 }
+
 fc_test_tbl   <- tidy_fc(stl_naive_fc)
 fc_future_tbl <- tidy_fc(futrue_fc)
 acc <- stl_naive_acc |>
@@ -112,6 +148,8 @@ actual_tbl <- as_tibble(ts5) |>
 regs <- sort(unique(actual_tbl$region))
 
 at12 <- seq(last_date, by = "12 months", length.out = 2)[2]
+
+# join ts and region locations
 cities <- actual_tbl |>
   group_by(region) |>
   summarize(latest_value = value[which.max(date)],
@@ -124,194 +162,200 @@ cities <- actual_tbl |>
          proj_12m   = p12 / latest_value - 1,
          label = sub(",.*", "", region),
          core  = region %in% core_regions)
-cities <- cities[match(regs, cities$region), ]      # same order as `regs`
 
-usd <- function(x) paste0("$", formatC(x, format = "f", digits = 0, big.mark = ","))
-pct <- function(x, d = 1) paste0(ifelse(x >= 0, "+", "\u2212"), formatC(abs(x) * 100, format = "f", digits = d), "%")
+cities <- cities[match(regs, cities$region), ]   
 
-# text shown under the metro name (updates when you click a different metro)
-stats <- vapply(seq_len(nrow(cities)), function(i) with(cities[i, ], sprintf(
-  "<b>%s</b> latest median list price (%s)<br>Last 12 months <b>%s</b>   |   next 12 months, projected <b>%s</b>   |   backtest error (MASE) <b>%.2f</b>",
-  usd(latest_value), format(last_date, "%b %Y"), pct(change_12m), pct(proj_12m), MASE)), character(1))
 
-blue <- "#2a78d6"; orange <- "#eb6834"; aqua <- "#1baf7a"
-ink <- "#0b0b0b"; ink2 <- "#52514e"; muted <- "#898781"; grid <- "#e1e0d9"; line_gray <- "#c3c2b7"
+year_labels <- c("All years", seq(as.integer(format(first_date, "%Y")),
+                                  as.integer(format(max(fc_future_tbl$date), "%Y"))))
+
+# keep only the small tables for the app (drop the big data and fitted models)
+rm(raw, sampNoGaps, ts5, train5, test5, stl_naive_fit, stl_naive_fc, stl_naive_acc,
+   stl_Naive_full, futrue_fc, geo, acc, at12, tidy_fc)
 ```
 
 ## {.sidebar width="320px"}
 
 ```{r}
-#| output: asis
-cat(sprintf("**Data through** %s  \n**Metros:** %d (%d original, %d added)  \n**Model:** STL + Naive, the project's top model  \n**Median backtest error (MASE):** %.2f  \n\n",
-            format(last_month), nrow(cities), sum(cities$core), sum(!cities$core), median(cities$MASE)))
+uiOutput("info")
 ```
 
-**How to use it**
+# Map
 
-1. Click any dot on the map. The chart on the right switches to that metro.
-2. Use **Zoom to year** to look at a single year of past, present or projected prices, or **All years** for the full picture.
-3. Hover over a line for the exact price in any month.
-
-**What the lines mean**
-
-- **Blue:** actual median list price.
-- **Orange:** backtest. The model only saw data before January 2024, so the gap from blue shows its real forecast error.
-- **Green dashed:** 12-month projection from a model fit on all data. Shaded bands are 80% intervals.
-
-**Price change, last 12 months**
+## Row
 
 ```{r}
-#| output: asis
-tbl <- cities |> arrange(desc(change_12m)) |>
-  transmute(Metro = region, `12 mo` = pct(change_12m))
-cat(paste(knitr::kable(tbl, format = "pipe", align = c("l", "r")), collapse = "\n"), "\n\n")
+uiOutput("main")
 ```
 
-**Read with care.** STL + Naive assumes no trend, so projections stay roughly flat while the uncertainty band widens. These are statistical extrapolations, not predictions or financial advice.
+# Data table
 
-Source: Zillow Research, median list price, single-family homes and condos.
+## Row
 
 ```{r}
-#| title: "Median list price forecast by metro"
-# Trace layout (the JavaScript below relies on this order):
-#   0       map dots (clickable)           1  selection ring (moves on click)
-#   2       map labels                     3+ five traces per metro, in `regs` order:
-#           backtest band, projection band, backtest line, projection line, actual line
-N_PER <- 5
-p <- plot_ly() |>
-  add_trace(type = "scattergeo", mode = "markers", lon = cities$lon, lat = cities$lat,
-            customdata = cities$region, showlegend = FALSE,
-            hovertext = paste0("<b>", cities$region, "</b><br>", usd(cities$latest_value),
-                               "<br>Last 12 months: ", pct(cities$change_12m),
-                               "<br><i>Click to see the forecast</i>"),
-            hoverinfo = "text",
-            marker = list(size = ifelse(cities$core, 22, 15), color = blue,
-                          opacity = ifelse(cities$core, 1, 0.75),
-                          line = list(color = "white", width = 2))) |>
-  add_trace(type = "scattergeo", mode = "markers",
-            lon = cities$lon[cities$region == start_region], lat = cities$lat[cities$region == start_region],
-            hoverinfo = "skip", showlegend = FALSE,
-            marker = list(size = 32, color = "rgba(0,0,0,0)", line = list(color = ink, width = 3))) |>
-  add_trace(type = "scattergeo", mode = "text", lon = cities$lon, lat = cities$lat,
-            text = cities$label, textposition = cities$textpos,
-            textfont = list(size = 12, color = ink), hoverinfo = "skip", showlegend = FALSE)
+#| title: "Metro summary"
+DT::DTOutput("tbl")
+```
 
-band <- function(d) list(x = c(as.character(d$date), rev(as.character(d$date))),
-                         y = c(d$hi80, rev(d$lo80)))
-for (r in regs) {
-  vis <- r == start_region
-  t <- filter(fc_test_tbl, region == r); f <- filter(fc_future_tbl, region == r)
-  a <- filter(actual_tbl, region == r); anchor <- a[which.max(a$date), ]
-  bt <- band(t); bf <- band(f)
-  p <- p |>
-    add_trace(type = "scatter", mode = "lines", x = bt$x, y = bt$y, fill = "toself",
-              fillcolor = "rgba(235,104,52,0.15)", line = list(width = 0),
-              hoverinfo = "skip", showlegend = FALSE, visible = vis) |>
-    add_trace(type = "scatter", mode = "lines", x = bf$x, y = bf$y, fill = "toself",
-              fillcolor = "rgba(27,175,122,0.15)", line = list(width = 0),
-              hoverinfo = "skip", showlegend = FALSE, visible = vis) |>
-    add_trace(type = "scatter", mode = "lines", x = as.character(t$date), y = t$mean,
-              name = "Backtest forecast", line = list(color = orange, width = 2), visible = vis,
-              hovertemplate = "%{x|%b %Y}<br>Backtest: $%{y:,.0f}<extra></extra>") |>
-    add_trace(type = "scatter", mode = "lines",
-              x = c(as.character(anchor$date), as.character(f$date)), y = c(anchor$value, f$mean),
-              name = "Projection (next 12 months)", line = list(color = aqua, width = 2, dash = "dash"), visible = vis,
-              hovertemplate = "%{x|%b %Y}<br>Projection: $%{y:,.0f}<extra></extra>") |>
-    add_trace(type = "scatter", mode = "lines", x = as.character(a$date), y = a$value,
-              name = "Actual", line = list(color = blue, width = 2.5), visible = vis,
+```{r}
+#| context: server
+
+selected <- reactiveVal(start_region)   # which metro is chosen
+view     <- reactiveVal("map")          # "map" or "forecast"
+
+
+observeEvent(event_data("plotly_click", source = "map", priority = "event"), {
+  d <- event_data("plotly_click", source = "map", priority = "event")
+  r <- d$key[[1]]
+  if (!is.null(r) && r %in% regs) {
+    selected(r)
+    view("forecast")
+  }
+})
+observeEvent(input$back,  view("map"))
+observeEvent(input$metro, selected(input$metro), ignoreInit = TRUE)
+
+
+output$info <- renderUI({
+  tagList(
+    p(strong("Project: "), "STAT 436. Forecasting monthly median list prices for U.S. metro areas."),
+    p(strong("Data: "), "Zillow Research, median list price for single-family homes and condos, monthly, ",
+      format(first_date, "%b %Y"), " to ", format(last_date, "%b %Y"), "."),
+    p(strong("Metros: "), nrow(cities), " (", sum(cities$core), " original project metros, ",
+      sum(!cities$core), " added to test the model on other regions)."),
+    p(strong("Model: "), "STL + NAIVE, chosen by cross-validation on the original five metros."),
+    p(strong("Backtest: "), "the model was fit on data before January 2024 and tested on the months after. ",
+      "Median backtest error (MASE): ", sprintf("%.2f", median(cities$MASE)), "."),
+    p(strong("Outlook: "), "the model is refit on all data and projected ", forecast_horizon, " months ahead."),
+    hr(),
+    p(strong("How to use it")),
+    tags$ol(tags$li("Click a metro on the map."),
+            tags$li("Choose a year, or All years, to see past, present or projected prices."),
+            tags$li("Use Back to map or the Metro menu to look at another metro.")),
+    p(em("Read with care: "), "STL + Naive assumes no trend, so projections stay roughly flat while the ",
+      "uncertainty band widens. These are statistical extrapolations, not predictions or financial advice. ",
+      "MASE compares forecast error with a simple naive guess; lower is better.")
+  )
+})
+
+
+output$main <- renderUI({
+  if (view() == "map") {
+    tagList(tags$style(HTML(css)), plotlyOutput("map", height = "660px"))
+  } else {
+    tagList(
+      tags$style(HTML(css)),
+      div(class = "fc-bar",
+          actionButton("back", HTML("&larr; Back to map")),
+          selectInput("metro", "Metro", choices = regs, selected = isolate(selected()), width = "220px"),
+          selectInput("year", "Year", choices = year_labels, selected = "All years", width = "140px")),
+      uiOutput("fc_head"),
+      plotlyOutput("forecast", height = "520px"),
+      p(class = "fc-note", HTML(paste0(
+        "<b>Blue:</b> actual median list price. <b>Orange:</b> backtest, made by a model that only saw data before ",
+        "January 2024, so its gap from blue shows real forecast error. <b>Green dashed:</b> projection for the next ",
+        forecast_horizon, " months from a model fit on all data; shaded bands are 80% intervals.")))
+    )
+  }
+})
+
+output$map <- renderPlotly({
+  plot_ly(source = "map") |>
+    add_trace(type = "scattergeo", mode = "markers", lon = cities$lon, lat = cities$lat,
+              key = cities$region, showlegend = FALSE,
+              hovertext = paste0("<b>", cities$region, "</b><br>", usd(cities$latest_value),
+                                 "<br>Last 12 months: ", pct(cities$change_12m),
+                                 "<br><i>Click to see the forecast</i>"),
+              hoverinfo = "text",
+              marker = list(size = ifelse(cities$core, 24, 17), color = blue,
+                            opacity = ifelse(cities$core, 1, 0.8),
+                            line = list(color = "white", width = 2))) |>
+    add_trace(type = "scattergeo", mode = "text", lon = cities$lon, lat = cities$lat,
+              text = cities$label, textposition = cities$textpos,
+              textfont = list(size = 13, color = ink), hoverinfo = "skip", showlegend = FALSE) |>
+    layout(font = base_font, paper_bgcolor = "rgba(0,0,0,0)", plot_bgcolor = "rgba(0,0,0,0)",
+           margin = list(l = 0, r = 0, t = 0, b = 0),
+           geo = list(scope = "usa", projection = list(type = "albers usa"),
+                      domain = list(x = c(0, 1), y = c(0.05, 0.93)),
+                      showland = TRUE, landcolor = "#dcdbd3", showsubunits = TRUE,
+                      subunitcolor = "#fcfcfb", subunitwidth = 1.2, showlakes = FALSE,
+                      showcountries = FALSE, bgcolor = "rgba(0,0,0,0)"),
+           annotations = list(
+             ann("<b>Click a metro</b> to see its median list price forecast", 0.5, 1.0,
+                 xanchor = "center", size = 18, color = ink),
+             ann("Large dots: original five metros   |   small dots: added metros", 0.5, 0.0,
+                 xanchor = "center", yanchor = "bottom", size = 12, color = muted))) |>
+    config(displayModeBar = FALSE) |>
+    event_register("plotly_click")
+})
+
+
+output$fc_head <- renderUI({
+  s <- filter(cities, region == selected())
+  tagList(
+    h3(class = "fc-title", s$region),
+    div(class = "fc-stats", HTML(sprintf(
+      "<b>%s</b> latest median list price (%s)<br>Last 12 months <b>%s</b>   |   next 12 months, projected <b>%s</b>   |   backtest error (MASE) <b>%.2f</b>",
+      usd(s$latest_value), format(last_date, "%b %Y"), pct(s$change_12m), pct(s$proj_12m), s$MASE))))
+})
+
+output$forecast <- renderPlotly({
+  req(input$year)
+  r <- selected(); yr <- input$year
+  in_year <- function(d) if (yr == "All years") d else filter(d, format(date, "%Y") == yr)
+
+  a <- filter(actual_tbl, region == r)
+  t <- filter(fc_test_tbl, region == r)
+  f <- filter(fc_future_tbl, region == r)
+  anchor <- a[which.max(a$date), ]
+  f_line <- bind_rows(tibble(date = anchor$date, mean = anchor$value), select(f, date, mean))
+
+  a <- in_year(a); t <- in_year(t); f <- in_year(f); f_line <- in_year(f_line)   # the year menu
+
+  p <- plot_ly()
+  if (nrow(t) > 0) p <- p |>
+    add_ribbons(x = t$date, ymin = t$lo80, ymax = t$hi80, fillcolor = "rgba(235,104,52,0.15)",
+                line = list(width = 0), hoverinfo = "skip", showlegend = FALSE)
+  if (nrow(f) > 0) p <- p |>
+    add_ribbons(x = f$date, ymin = f$lo80, ymax = f$hi80, fillcolor = "rgba(27,175,122,0.15)",
+                line = list(width = 0), hoverinfo = "skip", showlegend = FALSE)
+  if (nrow(t) > 0) p <- p |>
+    add_lines(x = t$date, y = t$mean, name = "Backtest forecast", line = list(color = orange, width = 2),
+              hovertemplate = "%{x|%b %Y}<br>Backtest: $%{y:,.0f}<extra></extra>")
+  if (nrow(f_line) > 0) p <- p |>
+    add_lines(x = f_line$date, y = f_line$mean, name = paste0("Projection (next ", forecast_horizon, " months)"),
+              line = list(color = aqua, width = 2, dash = "dash"),
+              hovertemplate = "%{x|%b %Y}<br>Projection: $%{y:,.0f}<extra></extra>")
+  if (nrow(a) > 0) p <- p |>
+    add_lines(x = a$date, y = a$value, name = "Actual", line = list(color = blue, width = 2.5),
               hovertemplate = "%{x|%b %Y}<br>Actual: $%{y:,.0f}<extra></extra>")
-}
 
-all_dates <- c(as.character(actual_tbl$date), as.character(fc_future_tbl$date))
-min_date <- min(all_dates); max_date <- max(all_dates)
-year_labels <- c("All years", seq(as.integer(substr(min_date, 1, 4)), as.integer(substr(max_date, 1, 4))))
-year_buttons <- lapply(year_labels, function(lab) list(method = "skip", label = as.character(lab), args = list()))
+  # marker for the latest observation, only when it falls inside the chosen year
+  shapes <- if (yr == "All years" || format(last_date, "%Y") == yr)
+    list(list(type = "line", x0 = last_date, x1 = last_date, y0 = 0, y1 = 1, yref = "paper",
+              line = list(color = muted, width = 1, dash = "dot"))) else list()
 
-ann <- function(text, x, y, xanchor = "left", yanchor = "top", size = 13, color = ink2)
-  list(text = text, x = x, y = y, xref = "paper", yref = "paper", showarrow = FALSE,
-       xanchor = xanchor, yanchor = yanchor, align = "left", font = list(size = size, color = color))
+  p |> layout(font = base_font, paper_bgcolor = "rgba(0,0,0,0)", plot_bgcolor = "rgba(0,0,0,0)",
+              margin = list(l = 80, r = 20, t = 10, b = 60),
+              xaxis = list(gridcolor = grid, linecolor = line_gray, ticks = "", title = ""),
+              yaxis = list(gridcolor = grid, linecolor = line_gray, ticks = "",
+                           tickprefix = "$", tickformat = ",.0f", title = ""),
+              hovermode = "x unified",
+              legend = list(orientation = "h", x = 0, xanchor = "left", y = -0.1, yanchor = "top"),
+              shapes = shapes) |>
+    config(displayModeBar = FALSE)
+})
 
-p <- p |>
-  layout(
-    font = list(family = "system-ui, -apple-system, Segoe UI, sans-serif", size = 13, color = ink2),
-    paper_bgcolor = "rgba(0,0,0,0)", plot_bgcolor = "rgba(0,0,0,0)",
-    margin = list(l = 10, r = 20, t = 10, b = 10),
-    geo = list(scope = "usa", projection = list(type = "albers usa"),
-               domain = list(x = c(0, 0.55), y = c(0.04, 0.95)),
-               showland = TRUE, landcolor = "#dcdbd3", showsubunits = TRUE,
-               subunitcolor = "#fcfcfb", subunitwidth = 1.2, showlakes = FALSE,
-               showcountries = FALSE, bgcolor = "rgba(0,0,0,0)"),
-    title = list(text = paste0("<b>", start_region, "</b>"), x = 0.62, xanchor = "left",
-                 y = 0.99, yanchor = "top", font = list(size = 20, color = ink)),
-    xaxis = list(type = "date", domain = c(0.62, 0.99), gridcolor = grid, linecolor = line_gray,
-                 ticks = "", title = ""),
-    yaxis = list(domain = c(0.17, 0.78), gridcolor = grid, linecolor = line_gray, ticks = "",
-                 tickprefix = "$", tickformat = ",.0f", title = ""),
-    hovermode = "closest",
-    legend = list(orientation = "h", x = 0.62, xanchor = "left", y = 0.07, yanchor = "top"),
-    updatemenus = list(list(type = "dropdown", direction = "down", buttons = year_buttons, active = 0,
-                            x = 0.73, xanchor = "left", y = 0.855, yanchor = "middle",
-                            showactive = TRUE, bgcolor = "#fcfcfb", bordercolor = line_gray)),
-    annotations = list(
-      ann(stats[regs == start_region], 0.62, 0.935),                                   # [0] updates on click
-      ann("Zoom to year:", 0.62, 0.855, yanchor = "middle"),                           # [1]
-      ann("<b>Click a metro</b> to see its forecast", 0.275, 1.0, xanchor = "center", size = 14, color = ink),
-      ann("Large dots: original five metros  |  small dots: added metros", 0.0, 0.03, color = muted, size = 12)
-    )) |>
-  config(displayModeBar = FALSE)
 
-js <- "
-function(el, x, data) {
-  var N = data.n_per, FIRST = data.first, regions = data.regions;
-  var state = {idx: data.start, year: 'All'};
-  var lineIdx = [];
-  for (var i = FIRST; i < el.data.length; i++) lineIdx.push(i);
-
-  // price range of the selected metro inside [d0, d1], so the y axis fits the chosen year
-  function yRange(idx, d0, d1) {
-    var lo = Infinity, hi = -Infinity;
-    for (var k = 0; k < N; k++) {
-      var tr = el.data[FIRST + idx * N + k];
-      for (var j = 0; j < tr.x.length; j++) {
-        var d = tr.x[j], v = tr.y[j];
-        if (d >= d0 && d <= d1 && v !== null && isFinite(v)) { if (v < lo) lo = v; if (v > hi) hi = v; }
-      }
-    }
-    if (!isFinite(lo)) return null;
-    var pad = (hi - lo) * 0.08 || hi * 0.05;
-    return [lo - pad, hi + pad];
-  }
-
-  function refresh() {
-    var idx = state.idx, vis = [];
-    for (var i = FIRST; i < el.data.length; i++) vis.push(Math.floor((i - FIRST) / N) === idx);
-    Plotly.restyle(el, {visible: vis}, lineIdx);                                  // show the selected metro only
-    Plotly.restyle(el, {lon: [[data.lon[idx]]], lat: [[data.lat[idx]]]}, [1]);    // move the selection ring
-    var rel = {'title.text': '<b>' + regions[idx] + '</b>', 'annotations[0].text': data.stats[idx]};
-    var d0, d1;
-    if (state.year === 'All') { d0 = data.min_date; d1 = data.max_date; rel['xaxis.autorange'] = true; }
-    else { d0 = state.year + '-01-01'; d1 = state.year + '-12-31'; rel['xaxis.range'] = [d0, d1]; }
-    var yr = yRange(idx, d0, d1);
-    if (yr) rel['yaxis.range'] = yr; else rel['yaxis.autorange'] = true;
-    Plotly.relayout(el, rel);
-  }
-
-  el.on('plotly_click', function(ev) {                      // click a dot on the map
-    var pt = ev.points && ev.points[0];
-    if (!pt || pt.curveNumber !== 0) return;
-    state.idx = pt.pointNumber;
-    refresh();
-  });
-  el.on('plotly_buttonclicked', function(ev) {              // pick a year in the dropdown
-    var lab = ev.button && ev.button.label;
-    if (!lab) return;
-    state.year = (lab === 'All years') ? 'All' : lab;
-    refresh();
-  });
-}"
-
-onRender(p, js, data = list(
-  n_per = N_PER, first = 3L, start = which(regs == start_region) - 1L,
-  regions = regs, lon = cities$lon, lat = cities$lat, stats = stats,
-  min_date = min_date, max_date = max_date))
+output$tbl <- DT::renderDT({
+  cities |>
+    arrange(desc(change_12m)) |>
+    transmute(Metro = region,
+              Group = ifelse(core, "Original five", "Added"),
+              `Latest price` = usd(latest_value),
+              `Last 12 months` = pct(change_12m),
+              `Next 12 months (proj.)` = pct(proj_12m),
+              `Backtest error (MASE)` = round(MASE, 2)) |>
+    DT::datatable(rownames = FALSE, options = list(dom = "t", pageLength = 20, scrollX = TRUE))
+})
 ```
