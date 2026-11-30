@@ -46,6 +46,7 @@ css <- paste(
 
 
 ```{r}
+#all our work for training, testing, cleaning, fitting and forecasting our data 
 #| context: data
 library(tidyverse)
 library(fpp3)
@@ -86,32 +87,40 @@ test5 <- ts5 |>  # 225 obs
 
 
 start_region   <- "Denver, CO"   # metro selected when the page opens
+
+# original 5 regions
 core_regions   <- c("New York, NY", "Detroit, MI", "Dallas, TX", "Denver, CO", "Los Angeles, CA")
 
+# fit on training data 
 stl_naive_fit <- train5 |> model(
   `STL(annual) + NAIVE` = decomposition_model(
     STL(Value ~ trend() + season(period = 12), robust = TRUE),
     NAIVE(season_adjust))
 )
+
+# forecast train on test data 
 stl_naive_fc <- stl_naive_fit |> forecast(new_data = test5)
+
+# find accuracy of model fit on regions entire data
 stl_naive_acc <- stl_naive_fc |>
   accuracy(ts5, measures = list(RMSE = RMSE, MAE = MAE, MAPE = MAPE, MASE = MASE))
 
-
+# fit the model on the entire dataset
 stl_Naive_full <- ts5 |> dplyr::select(-Date) |> model(
   `STL(annual) + NAIVE` = decomposition_model(
     STL(Value ~ trend() + season(period = 12), robust = TRUE),
     NAIVE(season_adjust))
 )
+ # set horizon 
+forecast_horizon <- 12 # this could change...
 
-forecast_horizon <- 12 
-
+# forecast over the entire data set 
 futrue_fc <- stl_Naive_full |> forecast(h = forecast_horizon)
 ```
 
 ```{r}
 #| context: data
-# region table
+# region table to align cities on to US map
 geo <- tribble(
   ~region,             ~lat,   ~lon,        ~textpos,
   "Dallas, TX",        32.78,  -96.80, "top center",
@@ -139,12 +148,20 @@ tidy_fc <- function(fc) {
     transmute(region = RegionName, date = as.Date(Time),
               mean = .mean, lo80 = `80%_lower`, hi80 = `80%_upper`)
 }
+# the fitted models dont carry over to the app, convert 
+# back to ordinary ones.
 
+#holds backtest forecasts
 fc_test_tbl   <- tidy_fc(stl_naive_fc)
+
+# holds furture forecasts
 fc_future_tbl <- tidy_fc(futrue_fc)
+
+# turn accuracy into a table 
 acc <- stl_naive_acc |>
   as_tibble() |> transmute(region = RegionName, MASE)
 
+# holds real prices
 actual_tbl <- as_tibble(ts5) |>
   transmute(region = RegionName, date = as.Date(Time), value = Value)
 regs <- sort(unique(actual_tbl$region))
@@ -165,9 +182,10 @@ cities <- actual_tbl |>
          label = sub(",.*", "", region),
          core  = region %in% core_regions)
 
+
 cities <- cities[match(regs, cities$region), ]   
 
-
+# formatting labels
 year_labels <- c("All years", seq(as.integer(format(first_date, "%Y")),
                                   as.integer(format(max(fc_future_tbl$date), "%Y"))))
 
@@ -179,6 +197,7 @@ rm(raw, sampNoGaps, ts5, train5, test5, stl_naive_fit, stl_naive_fc, stl_naive_a
 ## {.sidebar width="320px"}
 
 ```{r}
+# side bar placeholder
 uiOutput("info")
 ```
 
@@ -187,6 +206,7 @@ uiOutput("info")
 ## Row
 
 ```{r}
+# page placeholder server fills placeholders
 uiOutput("main")
 ```
 
@@ -205,7 +225,7 @@ DT::DTOutput("tbl")
 selected <- reactiveVal(start_region)   # which metro is chosen
 view     <- reactiveVal("map")          # "map" or "forecast"
 
-
+# when a click happens, returns selected metro
 observeEvent(event_data("plotly_click", source = "map", priority = "event"), {
   d <- event_data("plotly_click", source = "map", priority = "event")
   r <- d$key[[1]]
@@ -217,7 +237,7 @@ observeEvent(event_data("plotly_click", source = "map", priority = "event"), {
 observeEvent(input$back,  view("map"))
 observeEvent(input$metro, selected(input$metro), ignoreInit = TRUE)
 
-
+# sidebar text 
 output$info <- renderUI({
   tagList(
     p(strong("Project: "), "STAT 436. Forecasting monthly median list prices for U.S. metro areas."),
@@ -240,7 +260,7 @@ output$info <- renderUI({
   )
 })
 
-
+# turns selcted metro on map into the froecast, this will make sense when viewing the dashboard
 output$main <- renderUI({
   if (view() == "map") {
     tagList(tags$style(HTML(css)), plotlyOutput("map", height = "660px"))
@@ -261,6 +281,7 @@ output$main <- renderUI({
   }
 })
 
+# code for the map with dotted metros
 output$map <- renderPlotly({
   plot_ly(source = "map") |>
     add_trace(type = "scattergeo", mode = "markers", lon = cities$lon, lat = cities$lat,
@@ -291,7 +312,7 @@ output$map <- renderPlotly({
     event_register("plotly_click")
 })
 
-
+# metro name and stats line that goes above the chart 
 output$fc_head <- renderUI({
   s <- filter(cities, region == selected())
   tagList(
@@ -301,6 +322,7 @@ output$fc_head <- renderUI({
       usd(s$latest_value), format(last_date, "%b %Y"), pct(s$change_12m), pct(s$proj_12m), s$MASE))))
 })
 
+# pulls prices, backtest and projections
 output$forecast <- renderPlotly({
   req(input$year)
   r <- selected(); yr <- input$year
@@ -348,7 +370,7 @@ output$forecast <- renderPlotly({
     config(displayModeBar = FALSE)
 })
 
-
+# sortable summary table
 output$tbl <- DT::renderDT({
   cities |>
     arrange(desc(change_12m)) |>

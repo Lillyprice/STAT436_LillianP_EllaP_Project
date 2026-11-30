@@ -6,6 +6,6 @@ server: shinyapps.io
 hostUrl: https://api.shinyapps.io/v1
 appId: 18550290
 appGuid:
-bundleId: 12885995
+bundleId: 12886036
 url: https://lillyprice.shinyapps.io/housing_price_foreacst/
 version: 1
