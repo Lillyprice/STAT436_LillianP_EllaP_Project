@@ -13,12 +13,14 @@ library(shiny)
 library(plotly)
 library(dplyr)
 library(DT)
+library(rsconnect)
 ```
 
 
 ```{r}
 #| context: setup
-#| 
+
+
 start_region <- "Denver, CO"   # metro selected when the app opens
 core_regions <- c("New York, NY", "Detroit, MI", "Dallas, TX", "Denver, CO", "Los Angeles, CA")
 
