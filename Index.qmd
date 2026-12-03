@@ -9,30 +9,37 @@ server: shiny
 
 ```{r}
 #| context: setup
+
 library(shiny)
 library(plotly)
 library(dplyr)
 library(DT)
 library(rsconnect)
+library(tidyverse)
+library(fpp3)
 ```
 
 
 ```{r}
 #| context: setup
 
-
-start_region <- "Denver, CO"   # metro selected when the app opens
-core_regions <- c("New York, NY", "Detroit, MI", "Dallas, TX", "Denver, CO", "Los Angeles, CA")
+start_region <- "Denver, CO" # metro selected when the app opens
+core_regions <- c("New York, NY", "Detroit, MI", "Dallas, TX", "Denver, CO", "Los Angeles, CA")  # regions used in model selection
 
 blue <- "#2a78d6"; orange <- "#eb6834"; aqua <- "#1baf7a"
 ink <- "#0b0b0b"; ink2 <- "#52514e"; muted <- "#898781"; grid <- "#e1e0d9"; line_gray <- "#c3c2b7"
 
+# FORMATTING
+# function to print USD currency ($)
 usd <- function(x) paste0("$", formatC(x, format = "f", digits = 0, big.mark = ","))
+# function to format percentages (%)
 pct <- function(x, d = 1) paste0(ifelse(x >= 0, "+", "\u2212"), formatC(abs(x) * 100, format = "f", digits = d), "%")
+# function to format text
 ann <- function(text, x, y, xanchor = "left", yanchor = "top", size = 13, color = ink2)
   list(text = text, x = x, y = y, xref = "paper", yref = "paper", showarrow = FALSE,
        xanchor = xanchor, yanchor = yanchor, align = "left", font = list(size = size, color = color))
 base_font <- list(family = "system-ui, -apple-system, Segoe UI, sans-serif", size = 13, color = ink2)
+# main document formatting 
 css <- paste(
   ".fc-bar { display: flex; flex-wrap: wrap; gap: 0 18px; align-items: flex-end; margin-bottom: 4px; }",
   ".fc-bar .form-group { margin-bottom: 6px; }",
@@ -46,10 +53,8 @@ css <- paste(
 
 
 ```{r}
-#all our work for training, testing, cleaning, fitting and forecasting our data 
+# WORK: read, clean, format, and train/test split dataset
 #| context: data
-library(tidyverse)
-library(fpp3)
 
 # read in data
 raw <- read.csv("Metro_mlp_uc_sfrcondo_month.csv")
@@ -119,7 +124,9 @@ futrue_fc <- stl_Naive_full |> forecast(h = forecast_horizon)
 ```
 
 ```{r}
-#| context: data
+# DASH PREP: coordinates for all regions
+#| context: dashboardPreparation
+
 # region table to align cities on to US map
 geo <- tribble(
   ~region,             ~lat,   ~lon,        ~textpos,
@@ -138,30 +145,34 @@ geo <- tribble(
 ```
 
 ```{r}
-#| context: data
+#| context: dashboardPrep
+
+# range of data
 last_month <- max(ts5$Time)
 last_date  <- as.Date(last_month)
 first_date <- as.Date(min(ts5$Time))
 
+
+# *Note: for tibble functions, the fitted models do not carry over to the app, convert back to ordinary ones
+
+# function to calculate 80% CI for forecasts
 tidy_fc <- function(fc) {
   fc |> hilo(level = 80) |> unpack_hilo(`80%`) |> as_tibble() |>
     transmute(region = RegionName, date = as.Date(Time),
               mean = .mean, lo80 = `80%_lower`, hi80 = `80%_upper`)
 }
-# the fitted models dont carry over to the app, convert 
-# back to ordinary ones.
 
-#holds backtest forecasts
+# holds backtest (test set) forecasts *for overall model*
 fc_test_tbl   <- tidy_fc(stl_naive_fc)
 
-# holds furture forecasts
+# holds furture (after test data) forecasts *for overall model*
 fc_future_tbl <- tidy_fc(futrue_fc)
 
-# turn accuracy into a table 
+# turn accuracy measures *of final model forecasts on test set* into a table 
 acc <- stl_naive_acc |>
   as_tibble() |> transmute(region = RegionName, MASE)
 
-# holds real prices
+# holds real/observed prices
 actual_tbl <- as_tibble(ts5) |>
   transmute(region = RegionName, date = as.Date(Time), value = Value)
 regs <- sort(unique(actual_tbl$region))
@@ -182,7 +193,6 @@ cities <- actual_tbl |>
          label = sub(",.*", "", region),
          core  = region %in% core_regions)
 
-
 cities <- cities[match(regs, cities$region), ]   
 
 # formatting labels
@@ -194,9 +204,14 @@ rm(raw, sampNoGaps, ts5, train5, test5, stl_naive_fit, stl_naive_fc, stl_naive_a
    stl_Naive_full, futrue_fc, geo, acc, at12, tidy_fc)
 ```
 
+
+
+
 ## {.sidebar width="320px"}
 
 ```{r}
+#| context: dashbord
+
 # side bar placeholder
 uiOutput("info")
 ```
@@ -206,6 +221,8 @@ uiOutput("info")
 ## Row
 
 ```{r}
+#| context: dashbord
+
 # page placeholder server fills placeholders
 uiOutput("main")
 ```
@@ -215,7 +232,7 @@ uiOutput("main")
 ## Row
 
 ```{r}
-#| title: "Metro summary"
+#| title: "Region Summary"
 DT::DTOutput("tbl")
 ```
 
@@ -237,22 +254,29 @@ observeEvent(event_data("plotly_click", source = "map", priority = "event"), {
 observeEvent(input$back,  view("map"))
 observeEvent(input$metro, selected(input$metro), ignoreInit = TRUE)
 
-# sidebar text 
+# sidebar to forecast plots : brief descriptions to introduce project
 output$info <- renderUI({
   tagList(
-    p(strong("Project: "), "STAT 436. Forecasting monthly median list prices for U.S. metro areas."),
-    p(strong("Data: "), "Zillow Research, median list price for single-family homes and condos, monthly, ",
-      format(first_date, "%b %Y"), " to ", format(last_date, "%b %Y"), "."),
-    p(strong("Metros: "), nrow(cities), " (", sum(cities$core), " original project metros, ",
-      sum(!cities$core), " added to test the model on other regions)."),
-    p(strong("Model: "), "STL + NAIVE, chosen by cross-validation on the original five metros."),
-    p(strong("Backtest: "), "the model was fit on data before January 2024 and tested on the months after. ",
-      "Median backtest error (MASE): ", sprintf("%.2f", median(cities$MASE)), "."),
-    p(strong("Outlook: "), "the model is refit on all data and projected ", forecast_horizon, " months ahead."),
+    # project description
+    p(strong("Project: "), "Forecasting monthly median home listing prices for U.S. metropolitan areas."),
+    # data description
+    p(strong("Data: "), "Zillow Research | median list price for single-family homes and condos (monthly) | ",
+      format(first_date, "%b %Y"), " to ", format(last_date, "%b %Y"), " | train/test split at January 2024"),
+    # region description
+    p(strong("Regions: "), sum(cities$core), " regions used in model selection process and ",
+      sum(!cities$core), " regions used to examine the final performance on unseen data"),
+    # final model description
+    p(strong("Model: "), "STL(annual season) + NAIVE, chosen by cross-validation on the ", sum(cities$core), " analyized regions."),
+    # test/train split description
+    p(strong("Backtest Forecast: "), "The final model was fit on all data before January 2024 (trining set) and forecasted on all data January 2024 onwards (test set).",
+      "Median Backtest Error (MASE): ", sprintf("%.2f", median(cities$MASE)), "."),
+    # future forecast description
+    p(strong("Outlook: "), "The model was refit on all data and projected ", forecast_horizon, " months into the future."),
     hr(),
+    # how to use the forecast plot
     p(strong("How to use it")),
-    tags$ol(tags$li("Click a metro on the map."),
-            tags$li("Choose a year, or All years, to see past, present or projected prices."),
+    tags$ol(tags$li("Click a region on the map."),
+            tags$li("Choose a year, or all years, to see past, present or projected prices."),
             tags$li("Use Back to map or the Metro menu to look at another metro.")),
     p(em("Read with care: "), "STL + Naive assumes no trend, so projections stay roughly flat while the ",
       "uncertainty band widens. These are statistical extrapolations, not predictions or financial advice. ",
@@ -284,15 +308,19 @@ output$main <- renderUI({
 # code for the map with dotted metros
 output$map <- renderPlotly({
   plot_ly(source = "map") |>
-    add_trace(type = "scattergeo", mode = "markers", lon = cities$lon, lat = cities$lat,
+    # region marker setup
+    add_trace(# 
+              type = "scattergeo", mode = "markers", lon = cities$lon, lat = cities$lat,
               key = cities$region, showlegend = FALSE,
               hovertext = paste0("<b>", cities$region, "</b><br>", usd(cities$latest_value),
                                  "<br>Last 12 months: ", pct(cities$change_12m),
                                  "<br><i>Click to see the forecast</i>"),
               hoverinfo = "text",
-              marker = list(size = ifelse(cities$core, 24, 17), color = blue,
-                            opacity = ifelse(cities$core, 1, 0.8),
-                            line = list(color = "white", width = 2))) |>
+              # formatting (region marker)
+              marker = list(size = ifelse(cities$core, 24, 17),
+                            color = blue,
+                            opacity = ifelse(cities$core, 1, 0.8), 
+                            line = list(color = "white", width = 2))) |>  # "line" as in outline (I think)
     add_trace(type = "scattergeo", mode = "text", lon = cities$lon, lat = cities$lat,
               text = cities$label, textposition = cities$textpos,
               textfont = list(size = 13, color = ink), hoverinfo = "skip", showlegend = FALSE) |>
