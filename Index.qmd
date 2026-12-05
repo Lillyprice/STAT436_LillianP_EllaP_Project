@@ -77,47 +77,48 @@ sampNoGaps <- raw |>
         "Denver, CO", "Los Angeles, CA", "Atlanta, GA", "Boston, MA", "Chicago, IL", "Houston, TX", "Minneapolis, MN", "Washington, DC"
       ))
 
+
+start_region <- "Denver, CO"   # Dashboard Setup: region selected when the page opens
+core_regions <- c("New York, NY", "Detroit, MI", "Dallas, TX", "Denver, CO", "Los Angeles, CA")  # analyzed 5 regions
+
 # put into a time series object
-ts5 <- sampNoGaps |> 
+ts <- sampNoGaps |> 
   dplyr::select(-c(1, 2, 4, 5)) |> 
   tsibble(key = RegionName, index = Time)
 
 # train/test split
-train5 <- ts5 |>  # 300 obs
+train <- ts |>
   filter(Time < yearmonth("2024 January")) |> 
   dplyr::select(-Date)  # don't want to accidentally use
-test5 <- ts5 |>  # 225 obs
+test <- ts |>
   filter(Time >= yearmonth("2024 January")) |> 
   dplyr::select(-Date)  # don't want to accidentally use
 
-
-start_region   <- "Denver, CO"   # metro selected when the page opens
-
-# original 5 regions
-core_regions   <- c("New York, NY", "Detroit, MI", "Dallas, TX", "Denver, CO", "Los Angeles, CA")
-
 # fit on training data 
-stl_naive_fit <- train5 |> model(
+stl_naive_fit <- train |> 
+  model(
   `STL(annual) + NAIVE` = decomposition_model(
     STL(Value ~ trend() + season(period = 12), robust = TRUE),
     NAIVE(season_adjust))
-)
+  )
 
 # forecast train on test data 
-stl_naive_fc <- stl_naive_fit |> forecast(new_data = test5)
+stl_naive_fc <- stl_naive_fit |> forecast(new_data = test)
 
 # find accuracy of model fit on regions entire data
 stl_naive_acc <- stl_naive_fc |>
-  accuracy(ts5, measures = list(RMSE = RMSE, MAE = MAE, MAPE = MAPE, MASE = MASE))
+  accuracy(ts, measures = list(RMSE = RMSE, MAE = MAE, MAPE = MAPE, MASE = MASE))
 
 # fit the model on the entire dataset
-stl_Naive_full <- ts5 |> dplyr::select(-Date) |> model(
+stl_naive_full <- ts |>
+  model(
   `STL(annual) + NAIVE` = decomposition_model(
     STL(Value ~ trend() + season(period = 12), robust = TRUE),
     NAIVE(season_adjust))
-)
+  )
+
  # set horizon 
-forecast_horizon <- 12 # this could change...
+forecast_horizon <- 12  # this could change...
 
 # forecast over the entire data set 
 futrue_fc <- stl_Naive_full |> forecast(h = forecast_horizon)
@@ -148,9 +149,9 @@ geo <- tribble(
 #| context: dashboardPrep
 
 # range of data
-last_month <- max(ts5$Time)
+last_month <- max(ts$Time)
 last_date  <- as.Date(last_month)
-first_date <- as.Date(min(ts5$Time))
+first_date <- as.Date(min(ts$Time))
 
 
 # *Note: for tibble functions, the fitted models do not carry over to the app, convert back to ordinary ones
@@ -163,7 +164,7 @@ tidy_fc <- function(fc) {
 }
 
 # holds backtest (test set) forecasts *for overall model*
-fc_test_tbl   <- tidy_fc(stl_naive_fc)
+fc_test_tbl <- tidy_fc(stl_naive_fc)
 
 # holds furture (after test data) forecasts *for overall model*
 fc_future_tbl <- tidy_fc(futrue_fc)
@@ -173,7 +174,7 @@ acc <- stl_naive_acc |>
   as_tibble() |> transmute(region = RegionName, MASE)
 
 # holds real/observed prices
-actual_tbl <- as_tibble(ts5) |>
+actual_tbl <- as_tibble(ts) |>
   transmute(region = RegionName, date = as.Date(Time), value = Value)
 regs <- sort(unique(actual_tbl$region))
 
@@ -193,14 +194,14 @@ cities <- actual_tbl |>
          label = sub(",.*", "", region),
          core  = region %in% core_regions)
 
-cities <- cities[match(regs, cities$region), ]   
+cities <- cities[match(regs, cities$region), ]  
 
 # formatting labels
-year_labels <- c("All years", seq(as.integer(format(first_date, "%Y")),
+year_labels <- c("All Years", seq(as.integer(format(first_date, "%Y")),
                                   as.integer(format(max(fc_future_tbl$date), "%Y"))))
 
 # keep only the small tables for the app (drop the big data and fitted models)
-rm(raw, sampNoGaps, ts5, train5, test5, stl_naive_fit, stl_naive_fc, stl_naive_acc,
+rm(raw, sampNoGaps, ts, train, test, stl_naive_fit, stl_naive_fc, stl_naive_acc,
    stl_Naive_full, futrue_fc, geo, acc, at12, tidy_fc)
 ```
 
@@ -266,25 +267,27 @@ output$info <- renderUI({
     p(strong("Regions: "), sum(cities$core), " regions used in model selection process and ",
       sum(!cities$core), " regions used to examine the final performance on unseen data"),
     # final model description
-    p(strong("Model: "), "STL(annual season) + NAIVE, chosen by cross-validation on the ", sum(cities$core), " analyized regions."),
+    p(strong("Model: "), "STL(estimated trend, annual seasonality) + NAIVE, chosen by cross-validation on the ", sum(cities$core), " analyized regions."),
     # test/train split description
     p(strong("Backtest Forecast: "), "The final model was fit on all data before January 2024 (trining set) and forecasted on all data January 2024 onwards (test set).",
       "Median Backtest Error (MASE): ", sprintf("%.2f", median(cities$MASE)), "."),
     # future forecast description
     p(strong("Outlook: "), "The model was refit on all data and projected ", forecast_horizon, " months into the future."),
-    hr(),
+    hr(),  # ----------
     # how to use the forecast plot
     p(strong("How to use it")),
-    tags$ol(tags$li("Click a region on the map."),
-            tags$li("Choose a year, or all years, to see past, present or projected prices."),
-            tags$li("Use Back to map or the Metro menu to look at another metro.")),
-    p(em("Read with care: "), "STL + Naive assumes no trend, so projections stay roughly flat while the ",
-      "uncertainty band widens. These are statistical extrapolations, not predictions or financial advice. ",
-      "MASE compares forecast error with a simple naive guess; lower is better.")
+      # numbered list for directions
+      tags$ol(tags$li("Click a region on the map."),
+              tags$li("Choose 'All Years' to see the entire time series and the future projection, or choose a particular year to zoom in on."),
+              tags$li("Use 'Back To Map' or the region menu to look at another metro.")),
+    #hr(),  # ----------
+    # extra note [LET'S WORKSHOP THIS]
+    #p(em("Note: "), "The future forecast is a statistical extrapolation and should not be used as financial advice.",
+    #  "MASE compares forecast error with a simple naive guess; lower is better.")
   )
 })
 
-# turns selcted metro on map into the froecast, this will make sense when viewing the dashboard
+# when a region is selected on the map, show the time series and forecasts below
 output$main <- renderUI({
   if (view() == "map") {
     tagList(tags$style(HTML(css)), plotlyOutput("map", height = "660px"))
@@ -292,7 +295,7 @@ output$main <- renderUI({
     tagList(
       tags$style(HTML(css)),
       div(class = "fc-bar",
-          actionButton("back", HTML("&larr; Back to map")),
+          actionButton("back", HTML("&larr; Back To Map")),
           selectInput("metro", "Metro", choices = regs, selected = isolate(selected()), width = "220px"),
           selectInput("year", "Year", choices = year_labels, selected = "All years", width = "140px")),
       uiOutput("fc_head"),
@@ -383,7 +386,7 @@ output$forecast <- renderPlotly({
               hovertemplate = "%{x|%b %Y}<br>Actual: $%{y:,.0f}<extra></extra>")
 
   # marker for the latest observation, only when it falls inside the chosen year
-  shapes <- if (yr == "All years" || format(last_date, "%Y") == yr)
+  shapes <- if (yr == "All Years" || format(last_date, "%Y") == yr)
     list(list(type = "line", x0 = last_date, x1 = last_date, y0 = 0, y1 = 1, yref = "paper",
               line = list(color = muted, width = 1, dash = "dot"))) else list()
 
@@ -403,7 +406,7 @@ output$tbl <- DT::renderDT({
   cities |>
     arrange(desc(change_12m)) |>
     transmute(Metro = region,
-              Group = ifelse(core, "Original five", "Added"),
+              Group = ifelse(core, "Analyized Region", "Exploratory Region"),
               `Latest price` = usd(latest_value),
               `Last 12 months` = pct(change_12m),
               `Next 12 months (proj.)` = pct(proj_12m),
