@@ -121,8 +121,109 @@ stl_naive_full <- ts |>
 forecast_horizon <- 12  # this could change...
 
 # forecast over the entire data set 
-futrue_fc <- stl_Naive_full |> forecast(h = forecast_horizon)
+futrue_fc <- stl_naive_full |> forecast(h = forecast_horizon)
 ```
+
+```{r}
+#| context: data
+# cv data, top 3 models on the core regions only 
+
+cv_h    <- 12   # months forecast in each fold      
+cv_init <- 36   # months in the first training window
+cv_step <- 12   # months added each fold             
+
+cv_train <- train5 |> filter(RegionName %in% core_regions)
+cv_last  <- max(cv_train$Time)
+
+cv_stretch <- cv_train |> stretch_tsibble(.init = cv_init, .step = cv_step)
+
+# keep only folds that still have cv_h months of data left to test against
+# (same as .id = 3)
+cv_folds <- cv_stretch |>
+  as_tibble() |>
+  group_by(.id) |>
+  summarise(train_end = max(Time), .groups = "drop") |>
+  filter(train_end + cv_h <= cv_last)
+cv_stretch <- cv_stretch |> filter(.id %in% cv_folds$.id)
+
+cv_fit <- cv_stretch |>
+  model(
+    `ETS(M,A,A)`          = ETS(Value ~ error("M") + trend("A") + season("A")),
+    `ARIMA(auto)`         = ARIMA(Value),
+    `STL(annual) + NAIVE` = decomposition_model(
+      STL(Value ~ trend() + season(period = 12), robust = TRUE),
+      NAIVE(season_adjust))
+  )
+
+cv_fc <- cv_fit |> forecast(h = cv_h)
+
+# plain tibbles for the app (fitted models don't carry over)
+cv_fold_tbl <- cv_folds |> transmute(fold = .id, train_end = as.Date(train_end))
+
+cv_fc_tbl <- cv_fc |>
+  hilo(level = 80) |> unpack_hilo(`80%`) |> as_tibble() |>
+  transmute(region = RegionName, fold = .id, model = .model, date = as.Date(Time),
+            mean = .mean, lo80 = `80%_lower`, hi80 = `80%_upper`)
+
+# MASE is scaled by each fold's own training data, each fold MASE is calculated with data only up to said fold 
+
+#take cv results, get the accuracy by region and model, create a table, and join said table by each fold
+cv_acc_tbl <- cv_fc |>
+  accuracy(cv_train, measures = list(MASE = MASE), by = c(".model", "RegionName", ".id")) |>
+  as_tibble() |>
+  transmute(region = RegionName, fold = .id, model = .model, MASE) |>
+  left_join(cv_fold_tbl, by = "fold")
+
+# takes observed prices into a table, chart can draw from these.
+cv_actual_tbl <- as_tibble(cv_train) |>
+  transmute(region = RegionName, date = as.Date(Time), value = Value)
+
+# builds a list of drop downs for CV folds 
+cv_fold_choices <- setNames(
+  cv_fold_tbl$fold,
+  paste0("Fold ", cv_fold_tbl$fold, " (trained through ", format(cv_fold_tbl$train_end, "%b %Y"), ")"))
+# color for each model, chose these randomly please change if youd like...
+# each model retains the same color for every chart
+cv_model_cols <- c(`ETS(M,A,A)` = aqua, `ARIMA(auto)` = "#7b5bd6", `STL(annual) + NAIVE` = orange)
+
+# Summary table: average MASE rank + proportion of Ljung-Box tests passed
+cv_lb_lag   <- 24     
+cv_lb_alpha <- 0.05   
+
+# rank the models within each metro and fold (1 = lowest MASE), then average
+cv_rank <- cv_acc_tbl |>
+  group_by(region, fold) |>
+  mutate(rank = rank(MASE)) |>
+  group_by(model) |>
+  summarise(avg_rank = mean(rank), .groups = "drop")
+
+# Ljung-Box on each fitted model's innovation residuals, per metro and fold
+cv_lb <- cv_fit |>
+  augment() |>
+  features(.innov, ljung_box, lag = cv_lb_lag) |>
+  as_tibble() |>
+  group_by(model = .model) |>
+  summarise(lb_passed = mean(lb_pvalue > cv_lb_alpha), .groups = "drop")
+
+# join the mase and lb results, order the models and reorder to match the new cv_order
+cv_summary <- left_join(cv_rank, cv_lb, by = "model")
+cv_order   <- c("ETS(M,A,A)", "ARIMA(auto)", "STL(annual) + NAIVE")
+cv_summary <- cv_summary[match(cv_order, cv_summary$model), ]
+
+#build the matrix, each pair lands in the right column, same as in project.qmd
+cv_summary_mat <- matrix(
+  c(rbind(cv_summary$avg_rank, cv_summary$lb_passed)),
+  nrow = 2, ncol = 3,
+  dimnames = list(c("Average MASE Rank", "Proportion of Ljung-Box Tests Passed"),
+                  cv_order))
+# get rid of unneeded data
+rm(cv_train, cv_last, cv_stretch, cv_folds, cv_fit, cv_fc, cv_rank, cv_lb, cv_summary, cv_order)
+```
+
+
+
+
+
 
 ```{r}
 # DASH PREP: coordinates for all regions
@@ -236,6 +337,58 @@ uiOutput("main")
 #| title: "Region Summary"
 DT::DTOutput("tbl")
 ```
+
+# Cross-validation
+
+
+## Row {height="60%"}
+
+```{r}
+#| title: "Forecasts by CV fold"
+
+# page layout for CV forecast plot
+tagList(
+  # apply the css from the frist code chunk
+  tags$style(HTML(css)),
+  # drop down menus
+  div(class = "fc-bar",
+      #region
+      selectInput("cv_region", "Metro", choices = core_regions, selected = start_region, width = "220px"),
+      # fold
+      selectInput("cv_fold", "CV fold", choices = cv_fold_choices, width = "300px")),
+  # placeholder for the plot 
+  plotlyOutput("cv_plot", height = "460px"),
+  # comment that goes under the plot
+  p(class = "fc-note", HTML(
+    "<b>Blue:</b>  data the models was trained for this fold. <b>Gray dashed:</b> actual prices for the next twelve months. ",
+    "Colored lines are each model's forecast with 80% bands; MASE for this fold is in the legend (lower is better)."))
+)
+
+
+
+
+```
+
+## Row {height="40%}
+
+```{r}
+#| title: "MASE on fold"
+plotlyOutput("cv_mase_bar")
+```
+
+```{r}
+#| title: "MASE across all folds"
+plotlyOutput("cv_mase_trend")
+```
+
+## Row {height="20%"}
+
+```{r}
+#| title: "Model comparison across all core regions and folds"
+knitr::kable(cv_summary_mat, digits = 2)
+```
+
+
 
 ```{r}
 #| context: server
@@ -413,4 +566,122 @@ output$tbl <- DT::renderDT({
               `Backtest error (MASE)` = round(MASE, 2)) |>
     DT::datatable(rownames = FALSE, options = list(dom = "t", pageLength = 20, scrollX = TRUE))
 })
+
+# start of the cv plots code
+
+
+# setting up layout, same as previous plots, again you can change this
+cv_layout <- function(p, ...) {
+  p |> layout(font = base_font, paper_bgcolor = "rgba(0,0,0,0)", plot_bgcolor = "rgba(0,0,0,0)",
+              xaxis = list(gridcolor = grid, linecolor = line_gray, ticks = ""),
+              yaxis = list(gridcolor = grid, linecolor = line_gray, ticks = ""), ...) |>
+    config(displayModeBar = FALSE)
+}
+
+#cuts off at the end of each fold thats chosen 
+cv_cut <- reactive({
+  req(input$cv_fold)
+  cv_fold_tbl$train_end[cv_fold_tbl$fold == as.integer(input$cv_fold)]
+})
+# forecasts the models for chosen fold and region
+cv_sel_fc <- reactive({
+  req(input$cv_region, input$cv_fold)
+  filter(cv_fc_tbl, region == input$cv_region, fold == as.integer(input$cv_fold))
+})
+# MASE for chson fold and region
+cv_sel_acc <- reactive({
+  req(input$cv_region, input$cv_fold)
+  filter(cv_acc_tbl, region == input$cv_region, fold == as.integer(input$cv_fold))
+})
+
+# forecast plot for the chosen region and fold
+output$cv_plot <- renderPlotly({
+  fc  <- cv_sel_fc(); acc <- cv_sel_acc(); cut <- cv_cut()
+  
+  # split actual prices at the folds cutoff
+  a       <- filter(cv_actual_tbl, region == input$cv_region)
+  a_train <- filter(a, date <= cut)
+  a_test  <- filter(a, date > cut, date <= max(fc$date))
+
+  p <- plot_ly()
+  # add each models 80% confidence interval 
+  for (m in names(cv_model_cols)) {
+    d <- filter(fc, model == m)
+    if (nrow(d) == 0) next
+    col <- cv_model_cols[[m]]
+    p <- p |>
+      add_ribbons(x = d$date, ymin = d$lo80, ymax = d$hi80, fillcolor = toRGB(col, 0.12),
+                  line = list(width = 0), hoverinfo = "skip", showlegend = FALSE, legendgroup = m) |>
+      # forecast line (the model's best-guess price each month); legend label shows its MASE for this fold
+      add_lines(x = d$date, y = d$mean, legendgroup = m,
+                name = sprintf("%s (MASE %.2f)", m, acc$MASE[acc$model == m]),
+                line = list(color = col, width = 2),
+                hovertemplate = paste0("%{x|%b %Y}<br>", m, ": $%{y:,.0f}<extra></extra>"))
+  }
+  
+  p |>
+    # actual prices of the folds forecasted window
+    add_lines(x = a_test$date, y = a_test$value, name = "Actual (held out)",
+              line = list(color = muted, width = 2, dash = "dash"),
+              hovertemplate = "%{x|%b %Y}<br>Actual: $%{y:,.0f}<extra></extra>") |>
+    add_lines(x = a_train$date, y = a_train$value, name = "Training data",
+              line = list(color = blue, width = 2.5),
+              hovertemplate = "%{x|%b %Y}<br>Actual: $%{y:,.0f}<extra></extra>") |>
+    cv_layout(margin = list(l = 80, r = 20, t = 10, b = 60),
+              yaxis = list(gridcolor = grid, linecolor = line_gray, ticks = "",
+                           tickprefix = "$", tickformat = ",.0f", title = ""),
+              hovermode = "x unified",
+              legend = list(orientation = "h", x = 0, y = -0.1, yanchor = "top"),
+              shapes = list(list(type = "line", x0 = cut, x1 = cut, y0 = 0, y1 = 1, yref = "paper",
+                                 line = list(color = muted, width = 1, dash = "dot"))))
+})
+
+# bar chart: MASE per model on this fold, best on top
+output$cv_mase_bar <- renderPlotly({
+  d <- cv_sel_acc() |> arrange(MASE)
+  plot_ly(x = d$MASE, y = factor(d$model, levels = rev(d$model)), type = "bar", orientation = "h",
+          marker = list(color = unname(cv_model_cols[d$model])),
+          text = sprintf("%.2f", d$MASE), textposition = "outside",
+          hovertemplate = "%{y}<br>MASE: %{x:.2f}<extra></extra>") |>
+    cv_layout(margin = list(l = 100, r = 40, t = 10, b = 40),
+              xaxis = list(gridcolor = grid, linecolor = line_gray, ticks = "",
+                           title = "MASE (dotted line = 1, lower is better)"),
+              yaxis = list(title = ""),
+              shapes = list(list(type = "line", x0 = 1, x1 = 1, y0 = 0, y1 = 1, yref = "paper",
+                                 line = list(color = muted, width = 1, dash = "dot"))))
+})
+
+# line chart: MASE per model over every fold, selected fold highlighted
+output$cv_mase_trend <- renderPlotly({
+  req(input$cv_region)
+  d <- filter(cv_acc_tbl, region == input$cv_region)
+  cut <- cv_cut()
+
+  p <- plot_ly()
+  for (m in names(cv_model_cols)) {
+    dd <- filter(d, model == m)
+    p <- p |>
+      add_trace(type = "scatter", mode = "lines+markers", x = dd$train_end, y = dd$MASE, name = m,
+                line = list(color = cv_model_cols[[m]], width = 2),
+                marker = list(color = cv_model_cols[[m]], size = 7),
+                customdata = dd$fold,
+                hovertemplate = paste0(m, "<br>Fold %{customdata}, trained through %{x|%b %Y}",
+                                       "<br>MASE: %{y:.2f}<extra></extra>"))
+  }
+  p |>
+    cv_layout(margin = list(l = 60, r = 20, t = 10, b = 60),
+              xaxis = list(gridcolor = grid, linecolor = line_gray, ticks = "", title = "Training window ends"),
+              yaxis = list(gridcolor = grid, linecolor = line_gray, ticks = "", title = "MASE"),
+              legend = list(orientation = "h", x = 0, y = -0.25, yanchor = "top"),
+              shapes = list(
+                list(type = "line", x0 = cut, x1 = cut, y0 = 0, y1 = 1, yref = "paper", layer = "below",
+                     line = list(color = grid, width = 12)),
+                list(type = "line", x0 = 0, x1 = 1, xref = "paper", y0 = 1, y1 = 1,
+                     line = list(color = muted, width = 1, dash = "dot"))))
+})
+
 ```
+
+
+
+
