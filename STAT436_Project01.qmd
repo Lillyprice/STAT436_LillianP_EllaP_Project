@@ -12,6 +12,7 @@ library(fpp3)
 library(forecast)
 library(patchwork)
 library(knitr)
+library(scales)
 ```
 
 
@@ -72,7 +73,8 @@ ts5 |> autoplot() +
   labs(title = "Monthly Median Listing Price",
        x = "Time (Month)",
        y = "Median Price") +
-  geom_vline(aes(xintercept = yearmonth("2024 January")))
+  geom_vline(aes(xintercept = yearmonth("2024 January"))) +
+  scale_y_continuous(labels = label_dollar())
 
 # plot acfs of raw time series ----
 tx_acf <- ts5 |>  # Dallas, TX
