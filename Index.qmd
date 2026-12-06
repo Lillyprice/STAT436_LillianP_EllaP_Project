@@ -132,7 +132,7 @@ cv_h    <- 12   # months forecast in each fold
 cv_init <- 36   # months in the first training window
 cv_step <- 12   # months added each fold             
 
-cv_train <- train5 |> filter(RegionName %in% core_regions)
+cv_train <- train |> filter(RegionName %in% core_regions)
 cv_last  <- max(cv_train$Time)
 
 cv_stretch <- cv_train |> stretch_tsibble(.init = cv_init, .step = cv_step)
