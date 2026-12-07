@@ -779,7 +779,7 @@ output$cv_plot <- renderPlotly({
   p |>
     # actual prices of the folds forecasted window
     add_lines(x = a_test$date, y = a_test$value, name = "Actual (held out)",
-              line = list(color = muted, width = 2, dash = "dash"),
+              line = list(color = "black", width = 2, dash = "dash"),
               hovertemplate = "%{x|%b %Y}<br>Actual: $%{y:,.0f}<extra><\u002fextra>") |>
     add_lines(x = a_train$date, y = a_train$value, name = "Training data",
               line = list(color = blue, width = 2.5),
