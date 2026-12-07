@@ -344,7 +344,7 @@ DT::DTOutput("tbl")
 ## Row {height="60%"}
 
 ```{r}
-#| title: "Forecasts by CV fold"
+#| title: "Cross-Validation Process"
 
 # page layout for CV forecast plot
 tagList(
@@ -352,32 +352,28 @@ tagList(
   tags$style(HTML(css)),
   # drop down menus
   div(class = "fc-bar",
-      #region
-      selectInput("cv_region", "Metro", choices = core_regions, selected = start_region, width = "220px"),
+      # region
+      selectInput("cv_region", "Region", choices = core_regions, selected = start_region, width = "220px"),
       # fold
-      selectInput("cv_fold", "CV fold", choices = cv_fold_choices, width = "300px")),
+      selectInput("cv_fold", "Cross-Validation Fold", choices = cv_fold_choices, width = "300px")),
   # placeholder for the plot 
   plotlyOutput("cv_plot", height = "460px"),
   # comment that goes under the plot
   p(class = "fc-note", HTML(
-    "<b>Blue:</b>  data the models was trained for this fold. <b>Gray dashed:</b> actual prices for the next twelve months. ",
-    "Colored lines are each model's forecast with 80% bands; MASE for this fold is in the legend (lower is better)."))
+    "<b>Blue:</b> data the models were trained on for the selected fold; <b>Black:</b> observed prices for the next year (forecast horizon); ",
+    "<b>Colored Lines:</b> each model's forecast with 80% bands (lower MASE is better)"))
 )
-
-
-
-
 ```
 
 ## Row {height="40%}
 
 ```{r}
-#| title: "MASE on fold"
+#| title: "MASE of Fold's Forecast"
 plotlyOutput("cv_mase_bar")
 ```
 
 ```{r}
-#| title: "MASE across all folds"
+#| title: "MASE Across All Folds"
 plotlyOutput("cv_mase_trend")
 ```
 
@@ -488,9 +484,9 @@ output$map <- renderPlotly({
                       subunitcolor = "#fcfcfb", subunitwidth = 1.2, showlakes = FALSE,
                       showcountries = FALSE, bgcolor = "rgba(0,0,0,0)"),
            annotations = list(
-             ann("<b>Click a metro</b> to see its median list price forecast", 0.5, 1.0,
+             ann("<b>Click a region</b> to see its median list price forecast", 0.5, 1.0,
                  xanchor = "center", size = 18, color = ink),
-             ann("Large dots: original five metros   |   small dots: added metros", 0.5, 0.0,
+             ann("Large Dots: analyzed regions   |   Small Dots: added regions", 0.5, 0.0,
                  xanchor = "center", yanchor = "bottom", size = 12, color = muted))) |>
     config(displayModeBar = FALSE) |>
     event_register("plotly_click")
@@ -510,7 +506,7 @@ output$fc_head <- renderUI({
 output$forecast <- renderPlotly({
   req(input$year)
   r <- selected(); yr <- input$year
-  in_year <- function(d) if (yr == "All years") d else filter(d, format(date, "%Y") == yr)
+  in_year <- function(d) if (yr == "All Years") d else filter(d, format(date, "%Y") == yr)
 
   a <- filter(actual_tbl, region == r)
   t <- filter(fc_test_tbl, region == r)
@@ -528,7 +524,7 @@ output$forecast <- renderPlotly({
     add_ribbons(x = f$date, ymin = f$lo80, ymax = f$hi80, fillcolor = "rgba(27,175,122,0.15)",
                 line = list(width = 0), hoverinfo = "skip", showlegend = FALSE)
   if (nrow(t) > 0) p <- p |>
-    add_lines(x = t$date, y = t$mean, name = "Backtest forecast", line = list(color = orange, width = 2),
+    add_lines(x = t$date, y = t$mean, name = "Backtest Forecast", line = list(color = orange, width = 2),
               hovertemplate = "%{x|%b %Y}<br>Backtest: $%{y:,.0f}<extra></extra>")
   if (nrow(f_line) > 0) p <- p |>
     add_lines(x = f_line$date, y = f_line$mean, name = paste0("Projection (next ", forecast_horizon, " months)"),
@@ -567,6 +563,7 @@ output$tbl <- DT::renderDT({
     DT::datatable(rownames = FALSE, options = list(dom = "t", pageLength = 20, scrollX = TRUE))
 })
 
+
 # start of the cv plots code
 
 
@@ -578,7 +575,7 @@ cv_layout <- function(p, ...) {
     config(displayModeBar = FALSE)
 }
 
-#cuts off at the end of each fold thats chosen 
+# cuts off at the end of each fold that's chosen 
 cv_cut <- reactive({
   req(input$cv_fold)
   cv_fold_tbl$train_end[cv_fold_tbl$fold == as.integer(input$cv_fold)]
@@ -588,7 +585,7 @@ cv_sel_fc <- reactive({
   req(input$cv_region, input$cv_fold)
   filter(cv_fc_tbl, region == input$cv_region, fold == as.integer(input$cv_fold))
 })
-# MASE for chson fold and region
+# MASE for chosen fold and region
 cv_sel_acc <- reactive({
   req(input$cv_region, input$cv_fold)
   filter(cv_acc_tbl, region == input$cv_region, fold == as.integer(input$cv_fold))
@@ -620,13 +617,13 @@ output$cv_plot <- renderPlotly({
   }
   
   p |>
-    # actual prices of the folds forecasted window
-    add_lines(x = a_test$date, y = a_test$value, name = "Actual (held out)",
-              line = list(color = muted, width = 2, dash = "dash"),
-              hovertemplate = "%{x|%b %Y}<br>Actual: $%{y:,.0f}<extra></extra>") |>
-    add_lines(x = a_train$date, y = a_train$value, name = "Training data",
+    # actual prices of the folds foretasted window
+    add_lines(x = a_test$date, y = a_test$value, name = "Forecast Horizon",
+              line = list(color = "black", width = 2, dash = "dash"),
+              hovertemplate = "%{x|%b %Y}<br>Observed: $%{y:,.0f}<extra></extra>") |>
+    add_lines(x = a_train$date, y = a_train$value, name = "Training Data",
               line = list(color = blue, width = 2.5),
-              hovertemplate = "%{x|%b %Y}<br>Actual: $%{y:,.0f}<extra></extra>") |>
+              hovertemplate = "%{x|%b %Y}<br>Observed: $%{y:,.0f}<extra></extra>") |>
     cv_layout(margin = list(l = 80, r = 20, t = 10, b = 60),
               yaxis = list(gridcolor = grid, linecolor = line_gray, ticks = "",
                            tickprefix = "$", tickformat = ",.0f", title = ""),
@@ -645,7 +642,7 @@ output$cv_mase_bar <- renderPlotly({
           hovertemplate = "%{y}<br>MASE: %{x:.2f}<extra></extra>") |>
     cv_layout(margin = list(l = 100, r = 40, t = 10, b = 40),
               xaxis = list(gridcolor = grid, linecolor = line_gray, ticks = "",
-                           title = "MASE (dotted line = 1, lower is better)"),
+                           title = "MASE (lower is better; dotted line = 1)"),
               yaxis = list(title = ""),
               shapes = list(list(type = "line", x0 = 1, x1 = 1, y0 = 0, y1 = 1, yref = "paper",
                                  line = list(color = muted, width = 1, dash = "dot"))))
@@ -670,7 +667,7 @@ output$cv_mase_trend <- renderPlotly({
   }
   p |>
     cv_layout(margin = list(l = 60, r = 20, t = 10, b = 60),
-              xaxis = list(gridcolor = grid, linecolor = line_gray, ticks = "", title = "Training window ends"),
+              xaxis = list(gridcolor = grid, linecolor = line_gray, ticks = "", title = "End Date of Fold's Training Data"),
               yaxis = list(gridcolor = grid, linecolor = line_gray, ticks = "", title = "MASE"),
               legend = list(orientation = "h", x = 0, y = -0.25, yanchor = "top"),
               shapes = list(
