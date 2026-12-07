@@ -72,7 +72,7 @@ ul.task-list li input[type="checkbox"] {
         
       </div>
     </div>
-<div id="dashboard-collapse" class="navbar-collapse collapse"><ul class="navbar-nav navbar-nav-scroll me-auto" role="tablist"><li class="nav-item" role="presentation"><a id="tab-map" class="nav-link active" data-bs-toggle="tab" role="tab" data-bs-target="#map" data-scrolling="true" href="#map" aria-controls="map" aria-selected="true"><span class="nav-link-text">Map</span></a></li><li class="nav-item" role="presentation"><a id="tab-data-table" class="nav-link" data-bs-toggle="tab" role="tab" data-bs-target="#data-table" data-scrolling="true" href="#data-table" aria-controls="data-table" aria-selected="false"><span class="nav-link-text">Data table</span></a></li></ul></div></div>
+<div id="dashboard-collapse" class="navbar-collapse collapse"><ul class="navbar-nav navbar-nav-scroll me-auto" role="tablist"><li class="nav-item" role="presentation"><a id="tab-map" class="nav-link active" data-bs-toggle="tab" role="tab" data-bs-target="#map" data-scrolling="true" href="#map" aria-controls="map" aria-selected="true"><span class="nav-link-text">Map</span></a></li><li class="nav-item" role="presentation"><a id="tab-data-table" class="nav-link" data-bs-toggle="tab" role="tab" data-bs-target="#data-table" data-scrolling="true" href="#data-table" aria-controls="data-table" aria-selected="false"><span class="nav-link-text">Data table</span></a></li><li class="nav-item" role="presentation"><a id="tab-cross-validation" class="nav-link" data-bs-toggle="tab" role="tab" data-bs-target="#cross-validation" data-scrolling="true" href="#cross-validation" aria-controls="cross-validation" aria-selected="false"><span class="nav-link-text">Cross-validation</span></a></li></ul></div></div>
 </nav>
 </header>
 <div class="page-layout-custom quarto-dashboard-content bslib-gap-spacing html-fill-container dashboard-scrolling quarto-dashboard-pages dashboard-sidebar-container">  
@@ -102,13 +102,141 @@ grid-auto-rows: minmax(0, 1fr);">
 <div class="html-fill-item html-fill-container bslib-grid" style="display: grid; grid-template-rows: minmax(3em, 1fr); grid-auto-columns: minmax(0, 1fr);">
 <div class="html-fill-item html-fill-container bslib-grid" style="display: grid; grid-template-columns: minmax(3em, 1fr);
 grid-auto-rows: minmax(0, 1fr);">
-<div class="card cell html-fill-item html-fill-container bslib-card" data-title="Metro summary" data-bslib-card-init="" data-require-bs-caller="card()" data-full-screen="false">
+<div class="card cell html-fill-item html-fill-container bslib-card" data-title="Region Summary" data-bslib-card-init="" data-require-bs-caller="card()" data-full-screen="false">
 <div class="card-header"><div class="card-title html-fill-item html-fill-container"><span style="display: inline">
-Metro summary
+Region Summary
 </span></div></div>
 <div class="card-body html-fill-item html-fill-container">
 <div class="cell-output-display html-fill-item html-fill-container">
 <div class="datatables html-widget html-widget-output shiny-report-size html-fill-item html-fill-container" id="tbl" style="width:100%;height:auto;"></div>
+</div>
+</div>
+<bslib-tooltip placement="auto" bsoptions="[]" data-require-bs-version="5" data-require-bs-caller="tooltip()">
+    <template>Expand</template>
+    <span class="bslib-full-screen-enter badge rounded-pill">
+        <svg xmlns="http://www.w3.org/2000/svg" viewbox="0 0 24 24" style="height:1em;width:1em;" aria-hidden="true" role="img"><path d="M20 5C20 4.4 19.6 4 19 4H13C12.4 4 12 3.6 12 3C12 2.4 12.4 2 13 2H21C21.6 2 22 2.4 22 3V11C22 11.6 21.6 12 21 12C20.4 12 20 11.6 20 11V5ZM4 19C4 19.6 4.4 20 5 20H11C11.6 20 12 20.4 12 21C12 21.6 11.6 22 11 22H3C2.4 22 2 21.6 2 21V13C2 12.4 2.4 12 3 12C3.6 12 4 12.4 4 13V19Z"></path></svg>
+    </span>
+</bslib-tooltip><script data-bslib-card-init="">bslib.Card.initializeAllCards();</script></div>
+</div>
+</div>
+</div><div id="cross-validation" class="dashboard-page tab-pane grid-skip html-fill-item html-fill-container" data-orientation="rows" aria-labelledby="tab-cross-validation">
+<div class="html-fill-item html-fill-container bslib-grid" style="display: grid; grid-template-rows: minmax(3em, 60fr) minmax(3em, 40fr) minmax(3em, 20fr); grid-auto-columns: minmax(0, 1fr);">
+<div class="html-fill-item html-fill-container bslib-grid" style="display: grid; grid-template-columns: minmax(3em, 1fr);
+grid-auto-rows: minmax(0, 1fr);">
+<div class="card cell html-fill-item html-fill-container bslib-card" data-title="Forecasts by CV fold" data-bslib-card-init="" data-require-bs-caller="card()" data-full-screen="false">
+<div class="card-header"><div class="card-title html-fill-item html-fill-container"><span style="display: inline">
+Forecasts by CV fold
+</span></div></div>
+<div class="card-body html-fill-item html-fill-container">
+<div class="cell-output-display html-fill-item html-fill-container no-overflow-x">
+<style>.fc-bar { display: flex; flex-wrap: wrap; gap: 0 18px; align-items: flex-end; margin-bottom: 4px; }
+.fc-bar .form-group { margin-bottom: 6px; }
+.fc-stats { font-size: 0.9rem; color: #52514e; margin-bottom: 6px; }
+.fc-note { font-size: 0.82rem; color: #52514e; margin-top: 4px; }
+h3.fc-title { margin: 4px 0 2px; font-weight: 700; }</style>
+<div class="fc-bar html-fill-item html-fill-container">
+<div class="form-group shiny-input-container html-fill-item html-fill-container" style="width:220px;">
+<label class="control-label" id="cv_region-label" for="cv_region">Metro</label>
+<div class="html-fill-item html-fill-container">
+<select id="cv_region" class="shiny-input-select"><option value="New York, NY">New York, NY</option>
+<option value="Detroit, MI">Detroit, MI</option>
+<option value="Dallas, TX">Dallas, TX</option>
+<option value="Denver, CO" selected="">Denver, CO</option>
+<option value="Los Angeles, CA">Los Angeles, CA</option></select>
+<script type="application/json" data-for="cv_region" data-nonempty="">{"plugins":["selectize-plugin-a11y"]}</script>
+</div>
+</div>
+<div class="form-group shiny-input-container html-fill-item html-fill-container" style="width:300px;">
+<label class="control-label" id="cv_fold-label" for="cv_fold">CV fold</label>
+<div class="html-fill-item html-fill-container">
+<select id="cv_fold" class="shiny-input-select"><option value="1" selected="">Fold 1 (trained through Dec 2020)</option>
+<option value="2">Fold 2 (trained through Dec 2021)</option>
+<option value="3">Fold 3 (trained through Dec 2022)</option></select>
+<script type="application/json" data-for="cv_fold" data-nonempty="">{"plugins":["selectize-plugin-a11y"]}</script>
+</div>
+</div>
+</div>
+<div class="plotly html-widget html-widget-output shiny-report-size shiny-report-theme html-fill-item html-fill-container" id="cv_plot" style="width:100%;height:460px;"></div>
+<p class="fc-note"><b>Blue:</b>  data the models was trained for this fold. <b>Gray dashed:</b> actual prices for the next twelve months.  Colored lines are each model's forecast with 80% bands; MASE for this fold is in the legend (lower is better).</p>
+</div>
+</div>
+<bslib-tooltip placement="auto" bsoptions="[]" data-require-bs-version="5" data-require-bs-caller="tooltip()">
+    <template>Expand</template>
+    <span class="bslib-full-screen-enter badge rounded-pill">
+        <svg xmlns="http://www.w3.org/2000/svg" viewbox="0 0 24 24" style="height:1em;width:1em;" aria-hidden="true" role="img"><path d="M20 5C20 4.4 19.6 4 19 4H13C12.4 4 12 3.6 12 3C12 2.4 12.4 2 13 2H21C21.6 2 22 2.4 22 3V11C22 11.6 21.6 12 21 12C20.4 12 20 11.6 20 11V5ZM4 19C4 19.6 4.4 20 5 20H11C11.6 20 12 20.4 12 21C12 21.6 11.6 22 11 22H3C2.4 22 2 21.6 2 21V13C2 12.4 2.4 12 3 12C3.6 12 4 12.4 4 13V19Z"></path></svg>
+    </span>
+</bslib-tooltip><script data-bslib-card-init="">bslib.Card.initializeAllCards();</script></div>
+</div>
+<div class="html-fill-item html-fill-container bslib-grid" style="display: grid; grid-template-columns: minmax(3em, 1fr) minmax(3em, 1fr);
+grid-auto-rows: minmax(0, 1fr);">
+<div class="card cell html-fill-item html-fill-container bslib-card" data-title="MASE on fold" data-bslib-card-init="" data-require-bs-caller="card()" data-full-screen="false">
+<div class="card-header"><div class="card-title html-fill-item html-fill-container"><span style="display: inline">
+MASE on fold
+</span></div></div>
+<div class="card-body html-fill-item html-fill-container">
+<div class="cell-output-display html-fill-item html-fill-container">
+<div class="plotly html-widget html-widget-output shiny-report-size shiny-report-theme html-fill-item html-fill-container" id="cv_mase_bar" style="width:100%;height:400px;"></div>
+</div>
+</div>
+<bslib-tooltip placement="auto" bsoptions="[]" data-require-bs-version="5" data-require-bs-caller="tooltip()">
+    <template>Expand</template>
+    <span class="bslib-full-screen-enter badge rounded-pill">
+        <svg xmlns="http://www.w3.org/2000/svg" viewbox="0 0 24 24" style="height:1em;width:1em;" aria-hidden="true" role="img"><path d="M20 5C20 4.4 19.6 4 19 4H13C12.4 4 12 3.6 12 3C12 2.4 12.4 2 13 2H21C21.6 2 22 2.4 22 3V11C22 11.6 21.6 12 21 12C20.4 12 20 11.6 20 11V5ZM4 19C4 19.6 4.4 20 5 20H11C11.6 20 12 20.4 12 21C12 21.6 11.6 22 11 22H3C2.4 22 2 21.6 2 21V13C2 12.4 2.4 12 3 12C3.6 12 4 12.4 4 13V19Z"></path></svg>
+    </span>
+</bslib-tooltip><script data-bslib-card-init="">bslib.Card.initializeAllCards();</script></div><div class="card cell html-fill-item html-fill-container bslib-card" data-title="MASE across all folds" data-bslib-card-init="" data-require-bs-caller="card()" data-full-screen="false">
+<div class="card-header"><div class="card-title html-fill-item html-fill-container"><span style="display: inline">
+MASE across all folds
+</span></div></div>
+<div class="card-body html-fill-item html-fill-container">
+<div class="cell-output-display html-fill-item html-fill-container">
+<div class="plotly html-widget html-widget-output shiny-report-size shiny-report-theme html-fill-item html-fill-container" id="cv_mase_trend" style="width:100%;height:400px;"></div>
+</div>
+</div>
+<bslib-tooltip placement="auto" bsoptions="[]" data-require-bs-version="5" data-require-bs-caller="tooltip()">
+    <template>Expand</template>
+    <span class="bslib-full-screen-enter badge rounded-pill">
+        <svg xmlns="http://www.w3.org/2000/svg" viewbox="0 0 24 24" style="height:1em;width:1em;" aria-hidden="true" role="img"><path d="M20 5C20 4.4 19.6 4 19 4H13C12.4 4 12 3.6 12 3C12 2.4 12.4 2 13 2H21C21.6 2 22 2.4 22 3V11C22 11.6 21.6 12 21 12C20.4 12 20 11.6 20 11V5ZM4 19C4 19.6 4.4 20 5 20H11C11.6 20 12 20.4 12 21C12 21.6 11.6 22 11 22H3C2.4 22 2 21.6 2 21V13C2 12.4 2.4 12 3 12C3.6 12 4 12.4 4 13V19Z"></path></svg>
+    </span>
+</bslib-tooltip><script data-bslib-card-init="">bslib.Card.initializeAllCards();</script></div>
+</div>
+<div class="html-fill-item html-fill-container bslib-grid" style="display: grid; grid-template-columns: minmax(3em, 1fr);
+grid-auto-rows: minmax(0, 1fr);">
+<div class="card cell html-fill-item html-fill-container bslib-card" data-title="Model comparison across all core regions and folds" data-bslib-card-init="" data-require-bs-caller="card()" data-full-screen="false">
+<div class="card-header"><div class="card-title html-fill-item html-fill-container"><span style="display: inline">
+Model comparison across all core regions and folds
+</span></div></div>
+<div class="card-body html-fill-item html-fill-container">
+<div class="cell-output-display html-fill-item html-fill-container">
+<table class="caption-top table table-sm table-striped small">
+<colgroup>
+<col style="width: 46%">
+<col style="width: 13%">
+<col style="width: 15%">
+<col style="width: 25%">
+</colgroup>
+<thead>
+<tr class="header">
+<th style="text-align: left;"></th>
+<th style="text-align: right;">ETS(M,A,A)</th>
+<th style="text-align: right;">ARIMA(auto)</th>
+<th style="text-align: right;">STL(annual) + NAIVE</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;">Average MASE Rank</td>
+<td style="text-align: right;">1.87</td>
+<td style="text-align: right;">2.00</td>
+<td style="text-align: right;">2.13</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">Proportion of Ljung-Box Tests Passed</td>
+<td style="text-align: right;">0.93</td>
+<td style="text-align: right;">0.93</td>
+<td style="text-align: right;">NA</td>
+</tr>
+</tbody>
+</table>
 </div>
 </div>
 <bslib-tooltip placement="auto" bsoptions="[]" data-require-bs-version="5" data-require-bs-caller="tooltip()">
@@ -144,22 +272,28 @@ library(plotly)
 library(dplyr)
 library(DT)
 library(rsconnect)
+library(tidyverse)
+library(fpp3)
 </script>
  
 <script type="application/shiny-prerendered" data-context="server-start">
-
-start_region <- "Denver, CO"   # metro selected when the app opens
-core_regions <- c("New York, NY", "Detroit, MI", "Dallas, TX", "Denver, CO", "Los Angeles, CA")
+start_region <- "Denver, CO" # metro selected when the app opens
+core_regions <- c("New York, NY", "Detroit, MI", "Dallas, TX", "Denver, CO", "Los Angeles, CA")  # regions used in model selection
 
 blue <- "#2a78d6"; orange <- "#eb6834"; aqua <- "#1baf7a"
 ink <- "#0b0b0b"; ink2 <- "#52514e"; muted <- "#898781"; grid <- "#e1e0d9"; line_gray <- "#c3c2b7"
 
+# FORMATTING
+# function to print USD currency ($)
 usd <- function(x) paste0("$", formatC(x, format = "f", digits = 0, big.mark = ","))
+# function to format percentages (%)
 pct <- function(x, d = 1) paste0(ifelse(x >= 0, "+", "\u2212"), formatC(abs(x) * 100, format = "f", digits = d), "%")
+# function to format text
 ann <- function(text, x, y, xanchor = "left", yanchor = "top", size = 13, color = ink2)
   list(text = text, x = x, y = y, xref = "paper", yref = "paper", showarrow = FALSE,
        xanchor = xanchor, yanchor = yanchor, align = "left", font = list(size = size, color = color))
 base_font <- list(family = "system-ui, -apple-system, Segoe UI, sans-serif", size = 13, color = ink2)
+# main document formatting 
 css <- paste(
   ".fc-bar { display: flex; flex-wrap: wrap; gap: 0 18px; align-items: flex-end; margin-bottom: 4px; }",
   ".fc-bar .form-group { margin-bottom: 6px; }",
@@ -170,8 +304,7 @@ css <- paste(
 </script>
  
 <script type="application/shiny-prerendered" data-context="data">
-library(tidyverse)
-library(fpp3)
+# WORK: read, clean, format, and train/test split dataset
 
 # read in data
 raw <- read.csv("Metro_mlp_uc_sfrcondo_month.csv")
@@ -194,46 +327,152 @@ sampNoGaps <- raw |>
         "Denver, CO", "Los Angeles, CA", "Atlanta, GA", "Boston, MA", "Chicago, IL", "Houston, TX", "Minneapolis, MN", "Washington, DC"
       ))
 
+
+start_region <- "Denver, CO"   # Dashboard Setup: region selected when the page opens
+core_regions <- c("New York, NY", "Detroit, MI", "Dallas, TX", "Denver, CO", "Los Angeles, CA")  # analyzed 5 regions
+
 # put into a time series object
-ts5 <- sampNoGaps |> 
+ts <- sampNoGaps |> 
   dplyr::select(-c(1, 2, 4, 5)) |> 
   tsibble(key = RegionName, index = Time)
 
 # train/test split
-train5 <- ts5 |>  # 300 obs
+train <- ts |>
   filter(Time < yearmonth("2024 January")) |> 
   dplyr::select(-Date)  # don't want to accidentally use
-test5 <- ts5 |>  # 225 obs
+test <- ts |>
   filter(Time >= yearmonth("2024 January")) |> 
   dplyr::select(-Date)  # don't want to accidentally use
 
-
-start_region   <- "Denver, CO"   # metro selected when the page opens
-core_regions   <- c("New York, NY", "Detroit, MI", "Dallas, TX", "Denver, CO", "Los Angeles, CA")
-
-stl_naive_fit <- train5 |> model(
+# fit on training data 
+stl_naive_fit <- train |> 
+  model(
   `STL(annual) + NAIVE` = decomposition_model(
     STL(Value ~ trend() + season(period = 12), robust = TRUE),
     NAIVE(season_adjust))
-)
-stl_naive_fc <- stl_naive_fit |> forecast(new_data = test5)
+  )
+
+# forecast train on test data 
+stl_naive_fc <- stl_naive_fit |> forecast(new_data = test)
+
+# find accuracy of model fit on regions entire data
 stl_naive_acc <- stl_naive_fc |>
-  accuracy(ts5, measures = list(RMSE = RMSE, MAE = MAE, MAPE = MAPE, MASE = MASE))
+  accuracy(ts, measures = list(RMSE = RMSE, MAE = MAE, MAPE = MAPE, MASE = MASE))
 
-
-stl_Naive_full <- ts5 |> dplyr::select(-Date) |> model(
+# fit the model on the entire dataset
+stl_naive_full <- ts |>
+  model(
   `STL(annual) + NAIVE` = decomposition_model(
     STL(Value ~ trend() + season(period = 12), robust = TRUE),
     NAIVE(season_adjust))
-)
+  )
 
-forecast_horizon <- 12 
+ # set horizon 
+forecast_horizon <- 12  # this could change...
 
-futrue_fc <- stl_Naive_full |> forecast(h = forecast_horizon)
+# forecast over the entire data set 
+futrue_fc <- stl_naive_full |> forecast(h = forecast_horizon)
 </script>
  
 <script type="application/shiny-prerendered" data-context="data">
-# region table
+# cv data, top 3 models on the core regions only 
+
+cv_h    <- 12   # months forecast in each fold      
+cv_init <- 36   # months in the first training window
+cv_step <- 12   # months added each fold             
+
+cv_train <- train |> filter(RegionName %in% core_regions)
+cv_last  <- max(cv_train$Time)
+
+cv_stretch <- cv_train |> stretch_tsibble(.init = cv_init, .step = cv_step)
+
+# keep only folds that still have cv_h months of data left to test against
+# (same as .id <= 3)
+cv_folds <- cv_stretch |>
+  as_tibble() |>
+  group_by(.id) |>
+  summarise(train_end = max(Time), .groups = "drop") |>
+  filter(train_end + cv_h <= cv_last)
+cv_stretch <- cv_stretch |> filter(.id %in% cv_folds$.id)
+
+cv_fit <- cv_stretch |>
+  model(
+    `ETS(M,A,A)`          = ETS(Value ~ error("M") + trend("A") + season("A")),
+    `ARIMA(auto)`         = ARIMA(Value),
+    `STL(annual) + NAIVE` = decomposition_model(
+      STL(Value ~ trend() + season(period = 12), robust = TRUE),
+      NAIVE(season_adjust))
+  )
+
+cv_fc <- cv_fit |> forecast(h = cv_h)
+
+# plain tibbles for the app (fitted models don't carry over)
+cv_fold_tbl <- cv_folds |> transmute(fold = .id, train_end = as.Date(train_end))
+
+cv_fc_tbl <- cv_fc |>
+  hilo(level = 80) |> unpack_hilo(`80%`) |> as_tibble() |>
+  transmute(region = RegionName, fold = .id, model = .model, date = as.Date(Time),
+            mean = .mean, lo80 = `80%_lower`, hi80 = `80%_upper`)
+
+# MASE is scaled by each fold's own training data, each fold MASE is calculated with data only up to said fold 
+
+#take cv results, get the accuracy by region and model, create a table, and join said table by each fold
+cv_acc_tbl <- cv_fc |>
+  accuracy(cv_train, measures = list(MASE = MASE), by = c(".model", "RegionName", ".id")) |>
+  as_tibble() |>
+  transmute(region = RegionName, fold = .id, model = .model, MASE) |>
+  left_join(cv_fold_tbl, by = "fold")
+
+# takes observed prices into a table, chart can draw from these.
+cv_actual_tbl <- as_tibble(cv_train) |>
+  transmute(region = RegionName, date = as.Date(Time), value = Value)
+
+# builds a list of drop downs for CV folds 
+cv_fold_choices <- setNames(
+  cv_fold_tbl$fold,
+  paste0("Fold ", cv_fold_tbl$fold, " (trained through ", format(cv_fold_tbl$train_end, "%b %Y"), ")"))
+# color for each model, chose these randomly please change if youd like...
+# each model retains the same color for every chart
+cv_model_cols <- c(`ETS(M,A,A)` = aqua, `ARIMA(auto)` = "#7b5bd6", `STL(annual) + NAIVE` = orange)
+
+# Summary table: average MASE rank + proportion of Ljung-Box tests passed
+cv_lb_lag   <- 24     
+cv_lb_alpha <- 0.05   
+
+# rank the models within each metro and fold (1 = lowest MASE), then average
+cv_rank <- cv_acc_tbl |>
+  group_by(region, fold) |>
+  mutate(rank = rank(MASE)) |>
+  group_by(model) |>
+  summarise(avg_rank = mean(rank), .groups = "drop")
+
+# Ljung-Box on each fitted model's innovation residuals, per metro and fold
+cv_lb <- cv_fit |>
+  augment() |>
+  features(.innov, ljung_box, lag = cv_lb_lag) |>
+  as_tibble() |>
+  group_by(model = .model) |>
+  summarise(lb_passed = mean(lb_pvalue > cv_lb_alpha), .groups = "drop")
+
+# join the mase and lb results, order the models and reorder to match the new cv_order
+cv_summary <- left_join(cv_rank, cv_lb, by = "model")
+cv_order   <- c("ETS(M,A,A)", "ARIMA(auto)", "STL(annual) + NAIVE")
+cv_summary <- cv_summary[match(cv_order, cv_summary$model), ]
+
+#build the matrix, each pair lands in the right column, same as in project.qmd
+cv_summary_mat <- matrix(
+  c(rbind(cv_summary$avg_rank, cv_summary$lb_passed)),
+  nrow = 2, ncol = 3,
+  dimnames = list(c("Average MASE Rank", "Proportion of Ljung-Box Tests Passed"),
+                  cv_order))
+# get rid of unneeded data
+rm(cv_train, cv_last, cv_stretch, cv_folds, cv_fit, cv_fc, cv_rank, cv_lb, cv_summary, cv_order)
+</script>
+ 
+<script type="application/shiny-prerendered" data-context="data">
+# DASH PREP: coordinates for all regions
+
+# region table to align cities on to US map
 geo <- tribble(
   ~region,             ~lat,   ~lon,        ~textpos,
   "Dallas, TX",        32.78,  -96.80, "top center",
@@ -251,22 +490,33 @@ geo <- tribble(
 </script>
  
 <script type="application/shiny-prerendered" data-context="data">
-last_month <- max(ts5$Time)
+# range of data
+last_month <- max(ts$Time)
 last_date  <- as.Date(last_month)
-first_date <- as.Date(min(ts5$Time))
+first_date <- as.Date(min(ts$Time))
 
+
+# *Note: for tibble functions, the fitted models do not carry over to the app, convert back to ordinary ones
+
+# function to calculate 80% CI for forecasts
 tidy_fc <- function(fc) {
   fc |> hilo(level = 80) |> unpack_hilo(`80%`) |> as_tibble() |>
     transmute(region = RegionName, date = as.Date(Time),
               mean = .mean, lo80 = `80%_lower`, hi80 = `80%_upper`)
 }
 
-fc_test_tbl   <- tidy_fc(stl_naive_fc)
+# holds backtest (test set) forecasts *for overall model*
+fc_test_tbl <- tidy_fc(stl_naive_fc)
+
+# holds furture (after test data) forecasts *for overall model*
 fc_future_tbl <- tidy_fc(futrue_fc)
+
+# turn accuracy measures *of final model forecasts on test set* into a table 
 acc <- stl_naive_acc |>
   as_tibble() |> transmute(region = RegionName, MASE)
 
-actual_tbl <- as_tibble(ts5) |>
+# holds real/observed prices
+actual_tbl <- as_tibble(ts) |>
   transmute(region = RegionName, date = as.Date(Time), value = Value)
 regs <- sort(unique(actual_tbl$region))
 
@@ -286,22 +536,22 @@ cities <- actual_tbl |>
          label = sub(",.*", "", region),
          core  = region %in% core_regions)
 
-cities <- cities[match(regs, cities$region), ]   
+cities <- cities[match(regs, cities$region), ]  
 
-
-year_labels <- c("All years", seq(as.integer(format(first_date, "%Y")),
+# formatting labels
+year_labels <- c("All Years", seq(as.integer(format(first_date, "%Y")),
                                   as.integer(format(max(fc_future_tbl$date), "%Y"))))
 
 # keep only the small tables for the app (drop the big data and fitted models)
-rm(raw, sampNoGaps, ts5, train5, test5, stl_naive_fit, stl_naive_fc, stl_naive_acc,
-   stl_Naive_full, futrue_fc, geo, acc, at12, tidy_fc)
+rm(raw, sampNoGaps, ts, train, test, stl_naive_fit, stl_naive_fc, stl_naive_acc,
+   stl_naive_full, futrue_fc, geo, acc, at12, tidy_fc)
 </script>
  
 <script type="application/shiny-prerendered" data-context="server">
 selected <- reactiveVal(start_region)   # which metro is chosen
 view     <- reactiveVal("map")          # "map" or "forecast"
 
-
+# when a click happens, returns selected metro
 observeEvent(event_data("plotly_click", source = "map", priority = "event"), {
   d <- event_data("plotly_click", source = "map", priority = "event")
   r <- d$key[[1]]
@@ -313,30 +563,39 @@ observeEvent(event_data("plotly_click", source = "map", priority = "event"), {
 observeEvent(input$back,  view("map"))
 observeEvent(input$metro, selected(input$metro), ignoreInit = TRUE)
 
-
+# sidebar to forecast plots : brief descriptions to introduce project
 output$info <- renderUI({
   tagList(
-    p(strong("Project: "), "STAT 436. Forecasting monthly median list prices for U.S. metro areas."),
-    p(strong("Data: "), "Zillow Research, median list price for single-family homes and condos, monthly, ",
-      format(first_date, "%b %Y"), " to ", format(last_date, "%b %Y"), "."),
-    p(strong("Metros: "), nrow(cities), " (", sum(cities$core), " original project metros, ",
-      sum(!cities$core), " added to test the model on other regions)."),
-    p(strong("Model: "), "STL + NAIVE, chosen by cross-validation on the original five metros."),
-    p(strong("Backtest: "), "the model was fit on data before January 2024 and tested on the months after. ",
-      "Median backtest error (MASE): ", sprintf("%.2f", median(cities$MASE)), "."),
-    p(strong("Outlook: "), "the model is refit on all data and projected ", forecast_horizon, " months ahead."),
-    hr(),
+    # project description
+    p(strong("Project: "), "Forecasting monthly median home listing prices for U.S. metropolitan areas."),
+    # data description
+    p(strong("Data: "), "Zillow Research | median list price for single-family homes and condos (monthly) | ",
+      format(first_date, "%b %Y"), " to ", format(last_date, "%b %Y"), " | train/test split at January 2024"),
+    # region description
+    p(strong("Regions: "), sum(cities$core), " regions used in model selection process and ",
+      sum(!cities$core), " regions used to examine the final performance on unseen data"),
+    # final model description
+    p(strong("Model: "), "STL(estimated trend, annual seasonality) + NAIVE, chosen by cross-validation on the ", sum(cities$core), " analyized regions."),
+    # test/train split description
+    p(strong("Backtest Forecast: "), "The final model was fit on all data before January 2024 (trining set) and forecasted on all data January 2024 onwards (test set).",
+      "Median Backtest Error (MASE): ", sprintf("%.2f", median(cities$MASE)), "."),
+    # future forecast description
+    p(strong("Outlook: "), "The model was refit on all data and projected ", forecast_horizon, " months into the future."),
+    hr(),  # ----------
+    # how to use the forecast plot
     p(strong("How to use it")),
-    tags$ol(tags$li("Click a metro on the map."),
-            tags$li("Choose a year, or All years, to see past, present or projected prices."),
-            tags$li("Use Back to map or the Metro menu to look at another metro.")),
-    p(em("Read with care: "), "STL + Naive assumes no trend, so projections stay roughly flat while the ",
-      "uncertainty band widens. These are statistical extrapolations, not predictions or financial advice. ",
-      "MASE compares forecast error with a simple naive guess; lower is better.")
+      # numbered list for directions
+      tags$ol(tags$li("Click a region on the map."),
+              tags$li("Choose 'All Years' to see the entire time series and the future projection, or choose a particular year to zoom in on."),
+              tags$li("Use 'Back To Map' or the region menu to look at another metro.")),
+    #hr(),  # ----------
+    # extra note [LET'S WORKSHOP THIS]
+    #p(em("Note: "), "The future forecast is a statistical extrapolation and should not be used as financial advice.",
+    #  "MASE compares forecast error with a simple naive guess; lower is better.")
   )
 })
 
-
+# when a region is selected on the map, show the time series and forecasts below
 output$main <- renderUI({
   if (view() == "map") {
     tagList(tags$style(HTML(css)), plotlyOutput("map", height = "660px"))
@@ -344,9 +603,9 @@ output$main <- renderUI({
     tagList(
       tags$style(HTML(css)),
       div(class = "fc-bar",
-          actionButton("back", HTML("&larr; Back to map")),
+          actionButton("back", HTML("&larr; Back To Map")),
           selectInput("metro", "Metro", choices = regs, selected = isolate(selected()), width = "220px"),
-          selectInput("year", "Year", choices = year_labels, selected = "All years", width = "140px")),
+          selectInput("year", "Year", choices = year_labels, selected = "All Years", width = "140px")),
       uiOutput("fc_head"),
       plotlyOutput("forecast", height = "520px"),
       p(class = "fc-note", HTML(paste0(
@@ -357,17 +616,22 @@ output$main <- renderUI({
   }
 })
 
+# code for the map with dotted metros
 output$map <- renderPlotly({
   plot_ly(source = "map") |>
-    add_trace(type = "scattergeo", mode = "markers", lon = cities$lon, lat = cities$lat,
+    # region marker setup
+    add_trace(# 
+              type = "scattergeo", mode = "markers", lon = cities$lon, lat = cities$lat,
               key = cities$region, showlegend = FALSE,
               hovertext = paste0("<b>", cities$region, "<\u002fb><br>", usd(cities$latest_value),
                                  "<br>Last 12 months: ", pct(cities$change_12m),
                                  "<br><i>Click to see the forecast<\u002fi>"),
               hoverinfo = "text",
-              marker = list(size = ifelse(cities$core, 24, 17), color = blue,
-                            opacity = ifelse(cities$core, 1, 0.8),
-                            line = list(color = "white", width = 2))) |>
+              # formatting (region marker)
+              marker = list(size = ifelse(cities$core, 24, 17),
+                            color = blue,
+                            opacity = ifelse(cities$core, 1, 0.8), 
+                            line = list(color = "white", width = 2))) |>  # "line" as in outline (I think)
     add_trace(type = "scattergeo", mode = "text", lon = cities$lon, lat = cities$lat,
               text = cities$label, textposition = cities$textpos,
               textfont = list(size = 13, color = ink), hoverinfo = "skip", showlegend = FALSE) |>
@@ -387,7 +651,7 @@ output$map <- renderPlotly({
     event_register("plotly_click")
 })
 
-
+# metro name and stats line that goes above the chart 
 output$fc_head <- renderUI({
   s <- filter(cities, region == selected())
   tagList(
@@ -397,10 +661,11 @@ output$fc_head <- renderUI({
       usd(s$latest_value), format(last_date, "%b %Y"), pct(s$change_12m), pct(s$proj_12m), s$MASE))))
 })
 
+# pulls prices, backtest and projections
 output$forecast <- renderPlotly({
   req(input$year)
   r <- selected(); yr <- input$year
-  in_year <- function(d) if (yr == "All years") d else filter(d, format(date, "%Y") == yr)
+  in_year <- function(d) if (yr == "All Years") d else filter(d, format(date, "%Y") == yr)
 
   a <- filter(actual_tbl, region == r)
   t <- filter(fc_test_tbl, region == r)
@@ -429,7 +694,7 @@ output$forecast <- renderPlotly({
               hovertemplate = "%{x|%b %Y}<br>Actual: $%{y:,.0f}<extra><\u002fextra>")
 
   # marker for the latest observation, only when it falls inside the chosen year
-  shapes <- if (yr == "All years" || format(last_date, "%Y") == yr)
+  shapes <- if (yr == "All Years" || format(last_date, "%Y") == yr)
     list(list(type = "line", x0 = last_date, x1 = last_date, y0 = 0, y1 = 1, yref = "paper",
               line = list(color = muted, width = 1, dash = "dot"))) else list()
 
@@ -444,18 +709,134 @@ output$forecast <- renderPlotly({
     config(displayModeBar = FALSE)
 })
 
-
+# sortable summary table
 output$tbl <- DT::renderDT({
   cities |>
     arrange(desc(change_12m)) |>
     transmute(Metro = region,
-              Group = ifelse(core, "Original five", "Added"),
+              Group = ifelse(core, "Analyized Region", "Exploratory Region"),
               `Latest price` = usd(latest_value),
               `Last 12 months` = pct(change_12m),
               `Next 12 months (proj.)` = pct(proj_12m),
               `Backtest error (MASE)` = round(MASE, 2)) |>
     DT::datatable(rownames = FALSE, options = list(dom = "t", pageLength = 20, scrollX = TRUE))
 })
+
+# start of the cv plots code
+
+
+# setting up layout, same as previous plots, again you can change this
+# xaxis / yaxis passed by a plot are merged on top of the shared axis style
+cv_layout <- function(p, xaxis = list(), yaxis = list(), ...) {
+  axis_style <- list(gridcolor = grid, linecolor = line_gray, ticks = "")
+  p |> layout(font = base_font, paper_bgcolor = "rgba(0,0,0,0)", plot_bgcolor = "rgba(0,0,0,0)",
+              xaxis = modifyList(axis_style, xaxis),
+              yaxis = modifyList(axis_style, yaxis), ...) |>
+    config(displayModeBar = FALSE)
+}
+
+#cuts off at the end of each fold thats chosen 
+cv_cut <- reactive({
+  req(input$cv_fold)
+  cv_fold_tbl$train_end[cv_fold_tbl$fold == as.integer(input$cv_fold)]
+})
+# forecasts the models for chosen fold and region
+cv_sel_fc <- reactive({
+  req(input$cv_region, input$cv_fold)
+  filter(cv_fc_tbl, region == input$cv_region, fold == as.integer(input$cv_fold))
+})
+# MASE for chson fold and region
+cv_sel_acc <- reactive({
+  req(input$cv_region, input$cv_fold)
+  filter(cv_acc_tbl, region == input$cv_region, fold == as.integer(input$cv_fold))
+})
+
+# forecast plot for the chosen region and fold
+output$cv_plot <- renderPlotly({
+  fc  <- cv_sel_fc(); acc <- cv_sel_acc(); cut <- cv_cut()
+  
+  # split actual prices at the folds cutoff
+  a       <- filter(cv_actual_tbl, region == input$cv_region)
+  a_train <- filter(a, date <= cut)
+  a_test  <- filter(a, date > cut, date <= max(fc$date))
+
+  p <- plot_ly()
+  # add each models 80% confidence interval 
+  for (m in names(cv_model_cols)) {
+    d <- filter(fc, model == m)
+    if (nrow(d) == 0) next
+    col <- cv_model_cols[[m]]
+    p <- p |>
+      add_ribbons(x = d$date, ymin = d$lo80, ymax = d$hi80, fillcolor = toRGB(col, 0.12),
+                  line = list(width = 0), hoverinfo = "skip", showlegend = FALSE, legendgroup = m) |>
+      # forecast line (the model's best-guess price each month); legend label shows its MASE for this fold
+      add_lines(x = d$date, y = d$mean, legendgroup = m,
+                name = sprintf("%s (MASE %.2f)", m, acc$MASE[acc$model == m]),
+                line = list(color = col, width = 2),
+                hovertemplate = paste0("%{x|%b %Y}<br>", m, ": $%{y:,.0f}<extra><\u002fextra>"))
+  }
+  
+  p |>
+    # actual prices of the folds forecasted window
+    add_lines(x = a_test$date, y = a_test$value, name = "Actual (held out)",
+              line = list(color = "black", width = 2, dash = "dash"),
+              hovertemplate = "%{x|%b %Y}<br>Actual: $%{y:,.0f}<extra><\u002fextra>") |>
+    add_lines(x = a_train$date, y = a_train$value, name = "Training data",
+              line = list(color = blue, width = 2.5),
+              hovertemplate = "%{x|%b %Y}<br>Actual: $%{y:,.0f}<extra><\u002fextra>") |>
+    cv_layout(margin = list(l = 80, r = 20, t = 10, b = 60),
+              yaxis = list(gridcolor = grid, linecolor = line_gray, ticks = "",
+                           tickprefix = "$", tickformat = ",.0f", title = ""),
+              hovermode = "x unified",
+              legend = list(orientation = "h", x = 0, y = -0.1, yanchor = "top"),
+              shapes = list(list(type = "line", x0 = cut, x1 = cut, y0 = 0, y1 = 1, yref = "paper",
+                                 line = list(color = muted, width = 1, dash = "dot"))))
+})
+
+# bar chart: MASE per model on this fold, best on top
+output$cv_mase_bar <- renderPlotly({
+  d <- cv_sel_acc() |> arrange(MASE)
+  plot_ly(x = d$MASE, y = factor(d$model, levels = rev(d$model)), type = "bar", orientation = "h",
+          marker = list(color = unname(cv_model_cols[d$model])),
+          text = sprintf("%.2f", d$MASE), textposition = "outside",
+          hovertemplate = "%{y}<br>MASE: %{x:.2f}<extra><\u002fextra>") |>
+    cv_layout(margin = list(l = 100, r = 40, t = 10, b = 40),
+              xaxis = list(gridcolor = grid, linecolor = line_gray, ticks = "",
+                           title = "MASE (dotted line = 1, lower is better)"),
+              yaxis = list(title = ""),
+              shapes = list(list(type = "line", x0 = 1, x1 = 1, y0 = 0, y1 = 1, yref = "paper",
+                                 line = list(color = muted, width = 1, dash = "dot"))))
+})
+
+# line chart: MASE per model over every fold, selected fold highlighted
+output$cv_mase_trend <- renderPlotly({
+  req(input$cv_region)
+  d <- filter(cv_acc_tbl, region == input$cv_region)
+  cut <- cv_cut()
+
+  p <- plot_ly()
+  for (m in names(cv_model_cols)) {
+    dd <- filter(d, model == m)
+    p <- p |>
+      add_trace(type = "scatter", mode = "lines+markers", x = dd$train_end, y = dd$MASE, name = m,
+                line = list(color = cv_model_cols[[m]], width = 2),
+                marker = list(color = cv_model_cols[[m]], size = 7),
+                customdata = dd$fold,
+                hovertemplate = paste0(m, "<br>Fold %{customdata}, trained through %{x|%b %Y}",
+                                       "<br>MASE: %{y:.2f}<extra><\u002fextra>"))
+  }
+  p |>
+    cv_layout(margin = list(l = 60, r = 20, t = 10, b = 60),
+              xaxis = list(gridcolor = grid, linecolor = line_gray, ticks = "", title = "Training window ends"),
+              yaxis = list(gridcolor = grid, linecolor = line_gray, ticks = "", title = "MASE"),
+              legend = list(orientation = "h", x = 0, y = -0.25, yanchor = "top"),
+              shapes = list(
+                list(type = "line", x0 = cut, x1 = cut, y0 = 0, y1 = 1, yref = "paper", layer = "below",
+                     line = list(color = grid, width = 12)),
+                list(type = "line", x0 = 0, x1 = 1, xref = "paper", y0 = 1, y1 = 1,
+                     line = list(color = muted, width = 1, dash = "dot"))))
+})
+
 </script>
  
 <script type="application/shiny-prerendered" data-context="server-extras">
@@ -500,12 +881,12 @@ ojs_define <- function(..., .session = shiny::getDefaultReactiveDomain()) {
 </p>
 <!--html_preserve-->
 <script type="application/shiny-prerendered" data-context="dependencies">
-{"type":"list","attributes":{},"value":[{"type":"list","attributes":{"names":{"type":"character","attributes":{},"value":["name","version","src","meta","script","stylesheet","head","attachment","package","all_files","pkgVersion"]},"class":{"type":"character","attributes":{},"value":["html_dependency"]}},"value":[{"type":"character","attributes":{},"value":["htmltools-fill"]},{"type":"character","attributes":{},"value":["0.5.9"]},{"type":"list","attributes":{"names":{"type":"character","attributes":{},"value":["file"]}},"value":[{"type":"character","attributes":{},"value":["fill"]}]},{"type":"NULL"},{"type":"NULL"},{"type":"character","attributes":{},"value":["fill.css"]},{"type":"NULL"},{"type":"NULL"},{"type":"character","attributes":{},"value":["htmltools"]},{"type":"logical","attributes":{},"value":[true]},{"type":"character","attributes":{},"value":["0.5.9"]}]},{"type":"list","attributes":{"names":{"type":"character","attributes":{},"value":["name","version","src","meta","script","stylesheet","head","attachment","package","all_files","pkgVersion"]},"class":{"type":"character","attributes":{},"value":["html_dependency"]}},"value":[{"type":"character","attributes":{},"value":["htmlwidgets"]},{"type":"character","attributes":{},"value":["1.6.4"]},{"type":"list","attributes":{"names":{"type":"character","attributes":{},"value":["file"]}},"value":[{"type":"character","attributes":{},"value":["www"]}]},{"type":"NULL"},{"type":"character","attributes":{},"value":["htmlwidgets.js"]},{"type":"NULL"},{"type":"NULL"},{"type":"NULL"},{"type":"character","attributes":{},"value":["htmlwidgets"]},{"type":"logical","attributes":{},"value":[true]},{"type":"character","attributes":{},"value":["1.6.4"]}]},{"type":"list","attributes":{"names":{"type":"character","attributes":{},"value":["name","version","src","meta","script","stylesheet","head","attachment","package","all_files","pkgVersion"]},"class":{"type":"character","attributes":{},"value":["html_dependency"]}},"value":[{"type":"character","attributes":{},"value":["datatables-css"]},{"type":"character","attributes":{},"value":["0.0.0"]},{"type":"list","attributes":{"names":{"type":"character","attributes":{},"value":["file"]}},"value":[{"type":"character","attributes":{},"value":["htmlwidgets/css"]}]},{"type":"NULL"},{"type":"NULL"},{"type":"character","attributes":{},"value":["datatables-crosstalk.css"]},{"type":"NULL"},{"type":"NULL"},{"type":"character","attributes":{},"value":["DT"]},{"type":"logical","attributes":{},"value":[true]},{"type":"character","attributes":{},"value":["0.34.0"]}]},{"type":"list","attributes":{"names":{"type":"character","attributes":{},"value":["name","version","src","meta","script","stylesheet","head","attachment","package","all_files","pkgVersion"]},"class":{"type":"character","attributes":{},"value":["html_dependency"]}},"value":[{"type":"character","attributes":{},"value":["datatables-binding"]},{"type":"character","attributes":{},"value":["0.34.0"]},{"type":"list","attributes":{"names":{"type":"character","attributes":{},"value":["file"]}},"value":[{"type":"character","attributes":{},"value":["htmlwidgets"]}]},{"type":"NULL"},{"type":"character","attributes":{},"value":["datatables.js"]},{"type":"NULL"},{"type":"NULL"},{"type":"NULL"},{"type":"character","attributes":{},"value":["DT"]},{"type":"logical","attributes":{},"value":[false]},{"type":"character","attributes":{},"value":["0.34.0"]}]},{"type":"list","attributes":{"names":{"type":"character","attributes":{},"value":["name","version","src","meta","script","stylesheet","head","attachment","package","all_files","pkgVersion"]},"class":{"type":"character","attributes":{},"value":["html_dependency"]}},"value":[{"type":"character","attributes":{},"value":["jquery"]},{"type":"character","attributes":{},"value":["3.5.1"]},{"type":"list","attributes":{"names":{"type":"character","attributes":{},"value":["file"]}},"value":[{"type":"character","attributes":{},"value":["lib/jquery"]}]},{"type":"NULL"},{"type":"character","attributes":{},"value":["jquery.min.js"]},{"type":"NULL"},{"type":"NULL"},{"type":"NULL"},{"type":"character","attributes":{},"value":["crosstalk"]},{"type":"logical","attributes":{},"value":[true]},{"type":"character","attributes":{},"value":["1.2.2"]}]},{"type":"list","attributes":{"names":{"type":"character","attributes":{},"value":["name","version","src","meta","script","stylesheet","head","attachment","package","all_files","pkgVersion"]},"class":{"type":"character","attributes":{},"value":["html_dependency"]}},"value":[{"type":"character","attributes":{},"value":["crosstalk"]},{"type":"character","attributes":{},"value":["1.2.2"]},{"type":"list","attributes":{"names":{"type":"character","attributes":{},"value":["file"]}},"value":[{"type":"character","attributes":{},"value":["www"]}]},{"type":"NULL"},{"type":"character","attributes":{},"value":["js/crosstalk.min.js"]},{"type":"character","attributes":{},"value":["css/crosstalk.min.css"]},{"type":"NULL"},{"type":"NULL"},{"type":"character","attributes":{},"value":["crosstalk"]},{"type":"logical","attributes":{},"value":[true]},{"type":"character","attributes":{},"value":["1.2.2"]}]}]}
+{"type":"list","attributes":{},"value":[{"type":"list","attributes":{"names":{"type":"character","attributes":{},"value":["name","version","src","meta","script","stylesheet","head","attachment","package","all_files","pkgVersion"]},"class":{"type":"character","attributes":{},"value":["html_dependency"]}},"value":[{"type":"character","attributes":{},"value":["htmltools-fill"]},{"type":"character","attributes":{},"value":["0.5.9"]},{"type":"list","attributes":{"names":{"type":"character","attributes":{},"value":["file"]}},"value":[{"type":"character","attributes":{},"value":["fill"]}]},{"type":"NULL"},{"type":"NULL"},{"type":"character","attributes":{},"value":["fill.css"]},{"type":"NULL"},{"type":"NULL"},{"type":"character","attributes":{},"value":["htmltools"]},{"type":"logical","attributes":{},"value":[true]},{"type":"character","attributes":{},"value":["0.5.9"]}]},{"type":"list","attributes":{"names":{"type":"character","attributes":{},"value":["name","version","src","meta","script","stylesheet","head","attachment","package","all_files","pkgVersion"]},"class":{"type":"character","attributes":{},"value":["html_dependency"]}},"value":[{"type":"character","attributes":{},"value":["htmlwidgets"]},{"type":"character","attributes":{},"value":["1.6.4"]},{"type":"list","attributes":{"names":{"type":"character","attributes":{},"value":["file"]}},"value":[{"type":"character","attributes":{},"value":["www"]}]},{"type":"NULL"},{"type":"character","attributes":{},"value":["htmlwidgets.js"]},{"type":"NULL"},{"type":"NULL"},{"type":"NULL"},{"type":"character","attributes":{},"value":["htmlwidgets"]},{"type":"logical","attributes":{},"value":[true]},{"type":"character","attributes":{},"value":["1.6.4"]}]},{"type":"list","attributes":{"names":{"type":"character","attributes":{},"value":["name","version","src","meta","script","stylesheet","head","attachment","package","all_files","pkgVersion"]},"class":{"type":"character","attributes":{},"value":["html_dependency"]}},"value":[{"type":"character","attributes":{},"value":["datatables-css"]},{"type":"character","attributes":{},"value":["0.0.0"]},{"type":"list","attributes":{"names":{"type":"character","attributes":{},"value":["file"]}},"value":[{"type":"character","attributes":{},"value":["htmlwidgets/css"]}]},{"type":"NULL"},{"type":"NULL"},{"type":"character","attributes":{},"value":["datatables-crosstalk.css"]},{"type":"NULL"},{"type":"NULL"},{"type":"character","attributes":{},"value":["DT"]},{"type":"logical","attributes":{},"value":[true]},{"type":"character","attributes":{},"value":["0.34.0"]}]},{"type":"list","attributes":{"names":{"type":"character","attributes":{},"value":["name","version","src","meta","script","stylesheet","head","attachment","package","all_files","pkgVersion"]},"class":{"type":"character","attributes":{},"value":["html_dependency"]}},"value":[{"type":"character","attributes":{},"value":["datatables-binding"]},{"type":"character","attributes":{},"value":["0.34.0"]},{"type":"list","attributes":{"names":{"type":"character","attributes":{},"value":["file"]}},"value":[{"type":"character","attributes":{},"value":["htmlwidgets"]}]},{"type":"NULL"},{"type":"character","attributes":{},"value":["datatables.js"]},{"type":"NULL"},{"type":"NULL"},{"type":"NULL"},{"type":"character","attributes":{},"value":["DT"]},{"type":"logical","attributes":{},"value":[false]},{"type":"character","attributes":{},"value":["0.34.0"]}]},{"type":"list","attributes":{"names":{"type":"character","attributes":{},"value":["name","version","src","meta","script","stylesheet","head","attachment","package","all_files","pkgVersion"]},"class":{"type":"character","attributes":{},"value":["html_dependency"]}},"value":[{"type":"character","attributes":{},"value":["jquery"]},{"type":"character","attributes":{},"value":["3.5.1"]},{"type":"list","attributes":{"names":{"type":"character","attributes":{},"value":["file"]}},"value":[{"type":"character","attributes":{},"value":["lib/jquery"]}]},{"type":"NULL"},{"type":"character","attributes":{},"value":["jquery.min.js"]},{"type":"NULL"},{"type":"NULL"},{"type":"NULL"},{"type":"character","attributes":{},"value":["crosstalk"]},{"type":"logical","attributes":{},"value":[true]},{"type":"character","attributes":{},"value":["1.2.2"]}]},{"type":"list","attributes":{"names":{"type":"character","attributes":{},"value":["name","version","src","meta","script","stylesheet","head","attachment","package","all_files","pkgVersion"]},"class":{"type":"character","attributes":{},"value":["html_dependency"]}},"value":[{"type":"character","attributes":{},"value":["crosstalk"]},{"type":"character","attributes":{},"value":["1.2.2"]},{"type":"list","attributes":{"names":{"type":"character","attributes":{},"value":["file"]}},"value":[{"type":"character","attributes":{},"value":["www"]}]},{"type":"NULL"},{"type":"character","attributes":{},"value":["js/crosstalk.min.js"]},{"type":"character","attributes":{},"value":["css/crosstalk.min.css"]},{"type":"NULL"},{"type":"NULL"},{"type":"character","attributes":{},"value":["crosstalk"]},{"type":"logical","attributes":{},"value":[true]},{"type":"character","attributes":{},"value":["1.2.2"]}]},{"type":"list","attributes":{"names":{"type":"character","attributes":{},"value":["name","version","src","meta","script","stylesheet","head","attachment","package","all_files","pkgVersion"]},"class":{"type":"character","attributes":{},"value":["html_dependency"]}},"value":[{"type":"character","attributes":{},"value":["selectize"]},{"type":"character","attributes":{},"value":["0.15.2"]},{"type":"list","attributes":{"names":{"type":"character","attributes":{},"value":["file"]}},"value":[{"type":"character","attributes":{},"value":["www/shared/selectize"]}]},{"type":"NULL"},{"type":"character","attributes":{},"value":["js/selectize.min.js","accessibility/js/selectize-plugin-a11y.min.js"]},{"type":"character","attributes":{},"value":["css/selectize.bootstrap3.css"]},{"type":"NULL"},{"type":"NULL"},{"type":"character","attributes":{},"value":["shiny"]},{"type":"logical","attributes":{},"value":[true]},{"type":"character","attributes":{},"value":["1.13.0"]}]},{"type":"list","attributes":{"names":{"type":"character","attributes":{},"value":["name","version","src","meta","script","stylesheet","head","attachment","package","all_files","pkgVersion"]},"class":{"type":"character","attributes":{},"value":["html_dependency"]}},"value":[{"type":"character","attributes":{},"value":["htmltools-fill"]},{"type":"character","attributes":{},"value":["0.5.9"]},{"type":"list","attributes":{"names":{"type":"character","attributes":{},"value":["file"]}},"value":[{"type":"character","attributes":{},"value":["fill"]}]},{"type":"NULL"},{"type":"NULL"},{"type":"character","attributes":{},"value":["fill.css"]},{"type":"NULL"},{"type":"NULL"},{"type":"character","attributes":{},"value":["htmltools"]},{"type":"logical","attributes":{},"value":[true]},{"type":"character","attributes":{},"value":["0.5.9"]}]},{"type":"list","attributes":{"names":{"type":"character","attributes":{},"value":["name","version","src","meta","script","stylesheet","head","attachment","package","all_files","pkgVersion"]},"class":{"type":"character","attributes":{},"value":["html_dependency"]}},"value":[{"type":"character","attributes":{},"value":["htmlwidgets"]},{"type":"character","attributes":{},"value":["1.6.4"]},{"type":"list","attributes":{"names":{"type":"character","attributes":{},"value":["file"]}},"value":[{"type":"character","attributes":{},"value":["www"]}]},{"type":"NULL"},{"type":"character","attributes":{},"value":["htmlwidgets.js"]},{"type":"NULL"},{"type":"NULL"},{"type":"NULL"},{"type":"character","attributes":{},"value":["htmlwidgets"]},{"type":"logical","attributes":{},"value":[true]},{"type":"character","attributes":{},"value":["1.6.4"]}]},{"type":"list","attributes":{"names":{"type":"character","attributes":{},"value":["name","version","src","meta","script","stylesheet","head","attachment","package","all_files","pkgVersion"]},"class":{"type":"character","attributes":{},"value":["html_dependency"]}},"value":[{"type":"character","attributes":{},"value":["plotly-binding"]},{"type":"character","attributes":{},"value":["4.12.0"]},{"type":"list","attributes":{"names":{"type":"character","attributes":{},"value":["file"]}},"value":[{"type":"character","attributes":{},"value":["htmlwidgets"]}]},{"type":"NULL"},{"type":"character","attributes":{},"value":["plotly.js"]},{"type":"NULL"},{"type":"NULL"},{"type":"NULL"},{"type":"character","attributes":{},"value":["plotly"]},{"type":"logical","attributes":{},"value":[false]},{"type":"character","attributes":{},"value":["4.12.0"]}]},{"type":"list","attributes":{"names":{"type":"character","attributes":{},"value":["name","version","src","meta","script","stylesheet","head","attachment","package","all_files","pkgVersion"]},"class":{"type":"character","attributes":{},"value":["html_dependency"]}},"value":[{"type":"character","attributes":{},"value":["htmltools-fill"]},{"type":"character","attributes":{},"value":["0.5.9"]},{"type":"list","attributes":{"names":{"type":"character","attributes":{},"value":["file"]}},"value":[{"type":"character","attributes":{},"value":["fill"]}]},{"type":"NULL"},{"type":"NULL"},{"type":"character","attributes":{},"value":["fill.css"]},{"type":"NULL"},{"type":"NULL"},{"type":"character","attributes":{},"value":["htmltools"]},{"type":"logical","attributes":{},"value":[true]},{"type":"character","attributes":{},"value":["0.5.9"]}]},{"type":"list","attributes":{"names":{"type":"character","attributes":{},"value":["name","version","src","meta","script","stylesheet","head","attachment","package","all_files","pkgVersion"]},"class":{"type":"character","attributes":{},"value":["html_dependency"]}},"value":[{"type":"character","attributes":{},"value":["htmlwidgets"]},{"type":"character","attributes":{},"value":["1.6.4"]},{"type":"list","attributes":{"names":{"type":"character","attributes":{},"value":["file"]}},"value":[{"type":"character","attributes":{},"value":["www"]}]},{"type":"NULL"},{"type":"character","attributes":{},"value":["htmlwidgets.js"]},{"type":"NULL"},{"type":"NULL"},{"type":"NULL"},{"type":"character","attributes":{},"value":["htmlwidgets"]},{"type":"logical","attributes":{},"value":[true]},{"type":"character","attributes":{},"value":["1.6.4"]}]},{"type":"list","attributes":{"names":{"type":"character","attributes":{},"value":["name","version","src","meta","script","stylesheet","head","attachment","package","all_files","pkgVersion"]},"class":{"type":"character","attributes":{},"value":["html_dependency"]}},"value":[{"type":"character","attributes":{},"value":["plotly-binding"]},{"type":"character","attributes":{},"value":["4.12.0"]},{"type":"list","attributes":{"names":{"type":"character","attributes":{},"value":["file"]}},"value":[{"type":"character","attributes":{},"value":["htmlwidgets"]}]},{"type":"NULL"},{"type":"character","attributes":{},"value":["plotly.js"]},{"type":"NULL"},{"type":"NULL"},{"type":"NULL"},{"type":"character","attributes":{},"value":["plotly"]},{"type":"logical","attributes":{},"value":[false]},{"type":"character","attributes":{},"value":["4.12.0"]}]},{"type":"list","attributes":{"names":{"type":"character","attributes":{},"value":["name","version","src","meta","script","stylesheet","head","attachment","package","all_files","pkgVersion"]},"class":{"type":"character","attributes":{},"value":["html_dependency"]}},"value":[{"type":"character","attributes":{},"value":["htmltools-fill"]},{"type":"character","attributes":{},"value":["0.5.9"]},{"type":"list","attributes":{"names":{"type":"character","attributes":{},"value":["file"]}},"value":[{"type":"character","attributes":{},"value":["fill"]}]},{"type":"NULL"},{"type":"NULL"},{"type":"character","attributes":{},"value":["fill.css"]},{"type":"NULL"},{"type":"NULL"},{"type":"character","attributes":{},"value":["htmltools"]},{"type":"logical","attributes":{},"value":[true]},{"type":"character","attributes":{},"value":["0.5.9"]}]},{"type":"list","attributes":{"names":{"type":"character","attributes":{},"value":["name","version","src","meta","script","stylesheet","head","attachment","package","all_files","pkgVersion"]},"class":{"type":"character","attributes":{},"value":["html_dependency"]}},"value":[{"type":"character","attributes":{},"value":["htmlwidgets"]},{"type":"character","attributes":{},"value":["1.6.4"]},{"type":"list","attributes":{"names":{"type":"character","attributes":{},"value":["file"]}},"value":[{"type":"character","attributes":{},"value":["www"]}]},{"type":"NULL"},{"type":"character","attributes":{},"value":["htmlwidgets.js"]},{"type":"NULL"},{"type":"NULL"},{"type":"NULL"},{"type":"character","attributes":{},"value":["htmlwidgets"]},{"type":"logical","attributes":{},"value":[true]},{"type":"character","attributes":{},"value":["1.6.4"]}]},{"type":"list","attributes":{"names":{"type":"character","attributes":{},"value":["name","version","src","meta","script","stylesheet","head","attachment","package","all_files","pkgVersion"]},"class":{"type":"character","attributes":{},"value":["html_dependency"]}},"value":[{"type":"character","attributes":{},"value":["plotly-binding"]},{"type":"character","attributes":{},"value":["4.12.0"]},{"type":"list","attributes":{"names":{"type":"character","attributes":{},"value":["file"]}},"value":[{"type":"character","attributes":{},"value":["htmlwidgets"]}]},{"type":"NULL"},{"type":"character","attributes":{},"value":["plotly.js"]},{"type":"NULL"},{"type":"NULL"},{"type":"NULL"},{"type":"character","attributes":{},"value":["plotly"]},{"type":"logical","attributes":{},"value":[false]},{"type":"character","attributes":{},"value":["4.12.0"]}]}]}
 </script>
 <!--/html_preserve-->
 <!--html_preserve-->
 <script type="application/shiny-prerendered" data-context="execution_dependencies">
-{"type":"list","attributes":{"names":{"type":"character","attributes":{},"value":["packages"]}},"value":[{"type":"list","attributes":{"names":{"type":"character","attributes":{},"value":["packages","version"]},"class":{"type":"character","attributes":{},"value":["data.frame"]},"row.names":{"type":"integer","attributes":{},"value":[1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36,37,38,39,40,41,42,43,44,45,46,47,48,49,50,51,52,53,54,55,56,57,58,59,60,61,62,63,64,65,66,67,68,69,70,71,72,73,74,75,76,77,78,79,80,81,82]}},"value":[{"type":"character","attributes":{},"value":["anytime","base","cli","compiler","crayon","crosstalk","data.table","datasets","digest","distributional","dplyr","DT","evaluate","fable","fabletools","farver","fastmap","feasts","forcats","fpp3","generics","ggplot2","ggtime","glue","graphics","grDevices","grid","gtable","hms","htmltools","htmlwidgets","httpuv","httr","jsonlite","knitr","later","lazyeval","lifecycle","lubridate","magrittr","methods","mime","mixtime","otel","pillar","pkgconfig","plotly","progressr","promises","purrr","R6","rappdirs","RColorBrewer","Rcpp","readr","rlang","rmarkdown","rsconnect","rstudioapi","S7","scales","shiny","stats","stringi","stringr","tibble","tidyr","tidyselect","tidyverse","timechange","tools","tsibble","tsibbledata","tzdb","utils","vctrs","vecvec","viridisLite","withr","xfun","xtable","yaml"]},{"type":"character","attributes":{},"value":["0.3.13","4.5.2","3.6.5","4.5.2","1.5.3","1.2.2","1.18.2.1","4.5.2","0.6.39","0.9.0","1.2.1","0.34.0","1.0.5","0.5.0","0.8.0","2.1.2","1.2.0","0.5.0","1.0.1","1.0.3","0.1.4","4.0.2","1.0.0","1.8.0","4.5.2","4.5.2","4.5.2","0.3.6","1.1.4","0.5.9","1.6.4","1.6.17","1.4.9","2.0.0","1.51","1.4.8","0.2.3","1.0.5","1.9.5","2.0.4","4.5.2","0.13","0.3.0","0.2.0","1.11.1","2.0.3","4.12.0","1.0.0","1.5.0","1.2.2","2.6.1","0.3.4","1.1-3","1.1.1","2.2.0","1.1.7","2.31","1.12.0","0.18.0","0.2.1","1.4.0","1.13.0","4.5.2","1.8.7","1.6.0","3.3.1","1.3.2","1.2.1","2.0.0","0.4.0","4.5.2","1.2.0","0.4.1","0.5.0","4.5.2","0.7.1","1.3.0","0.4.3","3.0.2","0.57","1.8-8","2.3.12"]}]}]}
+{"type":"list","attributes":{"names":{"type":"character","attributes":{},"value":["packages"]}},"value":[{"type":"list","attributes":{"names":{"type":"character","attributes":{},"value":["packages","version"]},"class":{"type":"character","attributes":{},"value":["data.frame"]},"row.names":{"type":"integer","attributes":{},"value":[1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36,37,38,39,40,41,42,43,44,45,46,47,48,49,50,51,52,53,54,55,56,57,58,59,60,61,62,63,64,65,66,67,68,69,70,71,72,73,74,75,76,77,78,79,80,81,82,83,84,85,86,87,88,89,90]}},"value":[{"type":"character","attributes":{},"value":["anytime","base","bslib","cachem","cli","compiler","crayon","crosstalk","data.table","datasets","digest","distributional","dplyr","DT","evaluate","fable","fabletools","farver","fastmap","feasts","forcats","fpp3","generics","ggplot2","ggtime","glue","graphics","grDevices","grid","gtable","hms","htmltools","htmlwidgets","httpuv","httr","jquerylib","jsonlite","knitr","later","lattice","lazyeval","lifecycle","lubridate","magrittr","memoise","methods","mime","mixtime","nlme","otel","pillar","pkgconfig","plotly","progressr","promises","purrr","R6","rappdirs","RColorBrewer","Rcpp","readr","rlang","rmarkdown","rsconnect","rstudioapi","S7","sass","scales","shiny","stats","stringi","stringr","tibble","tidyr","tidyselect","tidyverse","timechange","tools","tsibble","tsibbledata","tzdb","urca","utils","vctrs","vecvec","viridisLite","withr","xfun","xtable","yaml"]},{"type":"character","attributes":{},"value":["0.3.13","4.5.2","0.10.0","1.1.0","3.6.5","4.5.2","1.5.3","1.2.2","1.18.2.1","4.5.2","0.6.39","0.9.0","1.2.1","0.34.0","1.0.5","0.5.0","0.8.0","2.1.2","1.2.0","0.5.0","1.0.1","1.0.3","0.1.4","4.0.2","1.0.0","1.8.0","4.5.2","4.5.2","4.5.2","0.3.6","1.1.4","0.5.9","1.6.4","1.6.17","1.4.9","0.1.4","2.0.0","1.51","1.4.8","0.22-7","0.2.3","1.0.5","1.9.5","2.0.4","2.0.1","4.5.2","0.13","0.3.0","3.1-168","0.2.0","1.11.1","2.0.3","4.12.0","1.0.0","1.5.0","1.2.2","2.6.1","0.3.4","1.1-3","1.1.1","2.2.0","1.1.7","2.31","1.12.0","0.18.0","0.2.1","0.4.10","1.4.0","1.13.0","4.5.2","1.8.7","1.6.0","3.3.1","1.3.2","1.2.1","2.0.0","0.4.0","4.5.2","1.2.0","0.4.1","0.5.0","1.3-4","4.5.2","0.7.1","1.3.0","0.4.3","3.0.2","0.57","1.8-8","2.3.12"]}]}]}
 </script>
 <!--/html_preserve-->
 

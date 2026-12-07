@@ -53,8 +53,8 @@ css <- paste(
 
 
 ```{r}
-# WORK: read, clean, format, and train/test split dataset
 #| context: data
+# WORK: read, clean, format, and train/test split dataset
 
 # read in data
 raw <- read.csv("Metro_mlp_uc_sfrcondo_month.csv")
@@ -138,7 +138,7 @@ cv_last  <- max(cv_train$Time)
 cv_stretch <- cv_train |> stretch_tsibble(.init = cv_init, .step = cv_step)
 
 # keep only folds that still have cv_h months of data left to test against
-# (same as .id = 3)
+# (same as .id <= 3)
 cv_folds <- cv_stretch |>
   as_tibble() |>
   group_by(.id) |>
@@ -220,14 +220,9 @@ cv_summary_mat <- matrix(
 rm(cv_train, cv_last, cv_stretch, cv_folds, cv_fit, cv_fc, cv_rank, cv_lb, cv_summary, cv_order)
 ```
 
-
-
-
-
-
 ```{r}
+#| context: data
 # DASH PREP: coordinates for all regions
-#| context: dashboardPreparation
 
 # region table to align cities on to US map
 geo <- tribble(
@@ -247,7 +242,7 @@ geo <- tribble(
 ```
 
 ```{r}
-#| context: dashboardPrep
+#| context: data
 
 # range of data
 last_month <- max(ts$Time)
@@ -303,7 +298,7 @@ year_labels <- c("All Years", seq(as.integer(format(first_date, "%Y")),
 
 # keep only the small tables for the app (drop the big data and fitted models)
 rm(raw, sampNoGaps, ts, train, test, stl_naive_fit, stl_naive_fc, stl_naive_acc,
-   stl_Naive_full, futrue_fc, geo, acc, at12, tidy_fc)
+   stl_naive_full, futrue_fc, geo, acc, at12, tidy_fc)
 ```
 
 
@@ -312,8 +307,6 @@ rm(raw, sampNoGaps, ts, train, test, stl_naive_fit, stl_naive_fc, stl_naive_acc,
 ## {.sidebar width="320px"}
 
 ```{r}
-#| context: dashbord
-
 # side bar placeholder
 uiOutput("info")
 ```
@@ -323,8 +316,6 @@ uiOutput("info")
 ## Row
 
 ```{r}
-#| context: dashbord
-
 # page placeholder server fills placeholders
 uiOutput("main")
 ```
@@ -365,7 +356,7 @@ tagList(
 )
 ```
 
-## Row {height="40%}
+## Row {height="40%"}
 
 ```{r}
 #| title: "MASE of Fold's Forecast"
@@ -446,7 +437,7 @@ output$main <- renderUI({
       div(class = "fc-bar",
           actionButton("back", HTML("&larr; Back To Map")),
           selectInput("metro", "Metro", choices = regs, selected = isolate(selected()), width = "220px"),
-          selectInput("year", "Year", choices = year_labels, selected = "All years", width = "140px")),
+          selectInput("year", "Year", choices = year_labels, selected = "All Years", width = "140px")),
       uiOutput("fc_head"),
       plotlyOutput("forecast", height = "520px"),
       p(class = "fc-note", HTML(paste0(
@@ -568,10 +559,12 @@ output$tbl <- DT::renderDT({
 
 
 # setting up layout, same as previous plots, again you can change this
-cv_layout <- function(p, ...) {
+# xaxis / yaxis passed by a plot are merged on top of the shared axis style
+cv_layout <- function(p, xaxis = list(), yaxis = list(), ...) {
+  axis_style <- list(gridcolor = grid, linecolor = line_gray, ticks = "")
   p |> layout(font = base_font, paper_bgcolor = "rgba(0,0,0,0)", plot_bgcolor = "rgba(0,0,0,0)",
-              xaxis = list(gridcolor = grid, linecolor = line_gray, ticks = ""),
-              yaxis = list(gridcolor = grid, linecolor = line_gray, ticks = ""), ...) |>
+              xaxis = modifyList(axis_style, xaxis),
+              yaxis = modifyList(axis_style, yaxis), ...) |>
     config(displayModeBar = FALSE)
 }
 
@@ -617,11 +610,19 @@ output$cv_plot <- renderPlotly({
   }
   
   p |>
+<<<<<<< HEAD
     # actual prices of the folds foretasted window
     add_lines(x = a_test$date, y = a_test$value, name = "Forecast Horizon",
               line = list(color = "black", width = 2, dash = "dash"),
               hovertemplate = "%{x|%b %Y}<br>Observed: $%{y:,.0f}<extra></extra>") |>
     add_lines(x = a_train$date, y = a_train$value, name = "Training Data",
+=======
+    # actual prices of the folds forecasted window
+    add_lines(x = a_test$date, y = a_test$value, name = "Actual (held out)",
+              line = list(color = "black", width = 2, dash = "solid"),
+              hovertemplate = "%{x|%b %Y}<br>Actual: $%{y:,.0f}<extra></extra>") |>
+    add_lines(x = a_train$date, y = a_train$value, name = "Training data",
+>>>>>>> 43ab099f34577f5acb2056c5a4666193232deb10
               line = list(color = blue, width = 2.5),
               hovertemplate = "%{x|%b %Y}<br>Observed: $%{y:,.0f}<extra></extra>") |>
     cv_layout(margin = list(l = 80, r = 20, t = 10, b = 60),
@@ -678,7 +679,3 @@ output$cv_mase_trend <- renderPlotly({
 })
 
 ```
-
-
-
-
