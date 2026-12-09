@@ -479,7 +479,7 @@ output$map <- renderPlotly({
                       subunitcolor = "#fcfcfb", subunitwidth = 1.2, showlakes = FALSE,
                       showcountries = FALSE, bgcolor = "rgba(0,0,0,0)"),
            annotations = list(
-             ann("<b>Click a region</b> to see its median list price forecast", 0.5, 1.0,
+             ann("<b>Click a metro</b> to see its median list price forecast", 0.5, 1.0,
                  xanchor = "center", size = 18, color = ink),
              ann("Large dots: original five metros   |   small dots: added metros", 0.5, 0.0,
                  xanchor = "center", yanchor = "bottom", size = 12, color = muted))) |>
@@ -615,7 +615,7 @@ output$cv_plot <- renderPlotly({
   p |>
     # actual prices of the folds forecasted window
     add_lines(x = a_test$date, y = a_test$value, name = "Actual (held out)",
-              line = list(color = "black", width = 2, dash = "solid"),
+              line = list(color = "black", width = 2, dash = "dash"),
               hovertemplate = "%{x|%b %Y}<br>Actual: $%{y:,.0f}<extra></extra>") |>
     add_lines(x = a_train$date, y = a_train$value, name = "Training data",
               line = list(color = blue, width = 2.5),
