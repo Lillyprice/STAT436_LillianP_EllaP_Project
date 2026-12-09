@@ -26,6 +26,8 @@ library(fpp3)
 start_region <- "Denver, CO" # metro selected when the app opens
 core_regions <- c("New York, NY", "Detroit, MI", "Dallas, TX", "Denver, CO", "Los Angeles, CA")  # regions used in model selection
 
+# COLORS
+# ELLA FIX !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
 blue <- "#2a78d6"; orange <- "#eb6834"; aqua <- "#1baf7a"
 ink <- "#0b0b0b"; ink2 <- "#52514e"; muted <- "#898781"; grid <- "#e1e0d9"; line_gray <- "#c3c2b7"
 
@@ -73,8 +75,8 @@ raw <- raw |>
 # select some regions with no gaps
 sampNoGaps <- raw |> 
   filter(RegionName %in% c(
-        "New York, NY", "Detroit, MI", "Dallas, TX", 
-        "Denver, CO", "Los Angeles, CA", "Atlanta, GA", "Boston, MA", "Chicago, IL", "Houston, TX", "Minneapolis, MN", "Washington, DC"
+        "New York, NY", "Detroit, MI", "Dallas, TX", "Denver, CO", "Los Angeles, CA",
+        "Atlanta, GA", "Boston, MA", "Chicago, IL", "Houston, TX", "Minneapolis, MN", "Washington, DC"
       ))
 
 
@@ -94,42 +96,45 @@ test <- ts |>
   filter(Time >= yearmonth("2024 January")) |> 
   dplyr::select(-Date)  # don't want to accidentally use
 
+
+# future forecasts fit on all data
+
 # fit on training data 
-stl_naive_fit <- train |> 
+final_model_fit <- train |> 
   model(
-  `STL(annual) + NAIVE` = decomposition_model(
-    STL(Value ~ trend() + season(period = 12), robust = TRUE),
-    NAIVE(season_adjust))
+  `STL(annual, no trend) + ETS(A,Ad,N)` = decomposition_model(
+        STL(Value ~ season(period = 12), robust = TRUE), 
+        ETS(season_adjust ~ error("A") + trend("Ad") + season("N")))
   )
 
 # forecast train on test data 
-stl_naive_fc <- stl_naive_fit |> forecast(new_data = test)
+final_model_fc <- final_model_fit |> forecast(new_data = test)
 
 # find accuracy of model fit on regions entire data
-stl_naive_acc <- stl_naive_fc |>
+stl_naive_acc <- final_model_fc |>
   accuracy(ts, measures = list(RMSE = RMSE, MAE = MAE, MAPE = MAPE, MASE = MASE))
 
 # fit the model on the entire dataset
-stl_naive_full <- ts |>
+final_model_full <- ts |>
   model(
-  `STL(annual) + NAIVE` = decomposition_model(
-    STL(Value ~ trend() + season(period = 12), robust = TRUE),
-    NAIVE(season_adjust))
+  `STL(annual, no trend) + ETS(A,Ad,N)` = decomposition_model(
+        STL(Value ~ season(period = 12), robust = TRUE), 
+        ETS(season_adjust ~ error("A") + trend("Ad") + season("N")))
   )
 
  # set horizon 
 forecast_horizon <- 12  # this could change...
 
 # forecast over the entire data set 
-futrue_fc <- stl_naive_full |> forecast(h = forecast_horizon)
+futrue_fc <- final_model_full |> forecast(h = forecast_horizon)
 ```
 
 ```{r}
 #| context: data
-# cv data, top 3 models on the core regions only 
+# WORK: cv data, top 3 models on the core regions only 
 
 cv_h    <- 12   # months forecast in each fold      
-cv_init <- 36   # months in the first training window
+cv_init <- 32   # months in the first training window
 cv_step <- 12   # months added each fold             
 
 cv_train <- train |> filter(RegionName %in% core_regions)
@@ -146,13 +151,17 @@ cv_folds <- cv_stretch |>
   filter(train_end + cv_h <= cv_last)
 cv_stretch <- cv_stretch |> filter(.id %in% cv_folds$.id)
 
+# fit model using CV on top region models
 cv_fit <- cv_stretch |>
   model(
-    `ETS(M,A,A)`          = ETS(Value ~ error("M") + trend("A") + season("A")),
-    `ARIMA(auto)`         = ARIMA(Value),
-    `STL(annual) + NAIVE` = decomposition_model(
-      STL(Value ~ trend() + season(period = 12), robust = TRUE),
-      NAIVE(season_adjust))
+    `ETS(M,A,A)` = ETS(Value ~ error("M") + trend("A") + season("A")),
+    `ETS(M,A,A)` = ETS(Value ~ error("A") + trend("A") + season("A")),
+    `STL(annual, no trend) + ETS(A,Ad,N)` = decomposition_model(
+        STL(Value ~ season(period = 12), robust = TRUE), 
+        ETS(season_adjust ~ error("A") + trend("Ad") + season("N"))),
+    `STL(annual, no trend) + ARIMA(auto)` = decomposition_model(
+        STL(Value ~ season(period = 12), robust = TRUE),
+        ARIMA(season_adjust))
   )
 
 cv_fc <- cv_fit |> forecast(h = cv_h)
@@ -184,7 +193,11 @@ cv_fold_choices <- setNames(
   paste0("Fold ", cv_fold_tbl$fold, " (trained through ", format(cv_fold_tbl$train_end, "%b %Y"), ")"))
 # color for each model, chose these randomly please change if youd like...
 # each model retains the same color for every chart
-cv_model_cols <- c(`ETS(M,A,A)` = aqua, `ARIMA(auto)` = "#7b5bd6", `STL(annual) + NAIVE` = orange)
+# ELLA FIX !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
+cv_model_cols <- c(`ETS(M,A,A)` = aqua, 
+                   `ETS(A,A,A)` = "#7b5bd6", 
+                   `STL(annual, no trend) + ETS(A,Ad,N)` = orange,
+                   `STL(annual, no trend) + ARIMA(auto)` = "springgreen3")
 
 # Summary table: average MASE rank + proportion of Ljung-Box tests passed
 cv_lb_lag   <- 24     
@@ -207,14 +220,15 @@ cv_lb <- cv_fit |>
 
 # join the mase and lb results, order the models and reorder to match the new cv_order
 cv_summary <- left_join(cv_rank, cv_lb, by = "model")
-cv_order   <- c("ETS(M,A,A)", "ARIMA(auto)", "STL(annual) + NAIVE")
+cv_order   <- c("ETS(M,A,A)", "ETS(A,A,A)", "STL(annual) + ETS(A,Ad,N)", "STL(annual, no trend) + ARIMA(auto)")
 cv_summary <- cv_summary[match(cv_order, cv_summary$model), ]
 
-#build the matrix, each pair lands in the right column, same as in project.qmd
+# build the matrix, each pair lands in the right column, same as in project.qmd
+# !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
 cv_summary_mat <- matrix(
   c(rbind(cv_summary$avg_rank, cv_summary$lb_passed)),
-  nrow = 2, ncol = 3,
-  dimnames = list(c("Average MASE Rank", "Proportion of Ljung-Box Tests Passed"),
+    nrow = 2, ncol = length(cv_order),
+    dimnames = list(c("Average MASE Rank", "Proportion of Ljung-Box Tests Passed"),
                   cv_order))
 # get rid of unneeded data
 rm(cv_train, cv_last, cv_stretch, cv_folds, cv_fit, cv_fc, cv_rank, cv_lb, cv_summary, cv_order)
@@ -260,7 +274,7 @@ tidy_fc <- function(fc) {
 }
 
 # holds backtest (test set) forecasts *for overall model*
-fc_test_tbl <- tidy_fc(stl_naive_fc)
+fc_test_tbl <- tidy_fc(final_model_fc)
 
 # holds furture (after test data) forecasts *for overall model*
 fc_future_tbl <- tidy_fc(futrue_fc)
@@ -297,8 +311,8 @@ year_labels <- c("All Years", seq(as.integer(format(first_date, "%Y")),
                                   as.integer(format(max(fc_future_tbl$date), "%Y"))))
 
 # keep only the small tables for the app (drop the big data and fitted models)
-rm(raw, sampNoGaps, ts, train, test, stl_naive_fit, stl_naive_fc, stl_naive_acc,
-   stl_naive_full, futrue_fc, geo, acc, at12, tidy_fc)
+rm(raw, sampNoGaps, ts, train, test, final_model_fit, final_model_fc, stl_naive_acc,
+   final_model_full, futrue_fc, geo, acc, at12, tidy_fc)
 ```
 
 
@@ -335,7 +349,7 @@ DT::DTOutput("tbl")
 ## Row {height="60%"}
 
 ```{r}
-#| title: "Forecasts by CV fold"
+#| title: "Cross-Validation Process"
 
 # page layout for CV forecast plot
 tagList(
@@ -343,32 +357,29 @@ tagList(
   tags$style(HTML(css)),
   # drop down menus
   div(class = "fc-bar",
-      #region
-      selectInput("cv_region", "Metro", choices = core_regions, selected = start_region, width = "220px"),
+      # region
+      selectInput("cv_region", "Region", choices = core_regions, selected = start_region, width = "220px"),
       # fold
-      selectInput("cv_fold", "CV fold", choices = cv_fold_choices, width = "300px")),
+      selectInput("cv_fold", "Cross-Validation Fold", choices = cv_fold_choices, width = "300px")),
   # placeholder for the plot 
   plotlyOutput("cv_plot", height = "460px"),
   # comment that goes under the plot
-  p(class = "fc-note", HTML(
-    "<b>Blue:</b>  data the models was trained for this fold. <b>Gray dashed:</b> actual prices for the next twelve months. ",
-    "Colored lines are each model's forecast with 80% bands; MASE for this fold is in the legend (lower is better)."))
+  p(class = "fc-note", 
+    HTML(
+    "<b>Blue:</b> data the models were trained on for the selected fold; <b>Black:</b> observed prices for the next year (forecast horizon); ",
+    "<b>Colored Lines:</b> each model's forecast with 80% bands"))
 )
-
-
-
-
 ```
 
 ## Row {height="40%"}
 
 ```{r}
-#| title: "MASE on fold"
+#| title: "MASE of Fold's Forecast"
 plotlyOutput("cv_mase_bar")
 ```
 
 ```{r}
-#| title: "MASE across all folds"
+#| title: "MASE Across All Folds"
 plotlyOutput("cv_mase_trend")
 ```
 
@@ -411,7 +422,7 @@ output$info <- renderUI({
     p(strong("Regions: "), sum(cities$core), " regions used in model selection process and ",
       sum(!cities$core), " regions used to examine the final performance on unseen data"),
     # final model description
-    p(strong("Model: "), "STL(estimated trend, annual seasonality) + NAIVE, chosen by cross-validation on the ", sum(cities$core), " analyized regions."),
+    p(strong("Model: "), "STL(annual, no trend) + ETS(A,Ad,N), chosen by cross-validation on the ", sum(cities$core), " analyized regions."),
     # test/train split description
     p(strong("Backtest Forecast: "), "The final model was fit on all data before January 2024 (trining set) and forecasted on all data January 2024 onwards (test set).",
       "Median Backtest Error (MASE): ", sprintf("%.2f", median(cities$MASE)), "."),
@@ -481,7 +492,7 @@ output$map <- renderPlotly({
            annotations = list(
              ann("<b>Click a metro</b> to see its median list price forecast", 0.5, 1.0,
                  xanchor = "center", size = 18, color = ink),
-             ann("Large dots: original five metros   |   small dots: added metros", 0.5, 0.0,
+             ann("Large Dots: analyzed regions   |   Small Dots: added regions", 0.5, 0.0,
                  xanchor = "center", yanchor = "bottom", size = 12, color = muted))) |>
     config(displayModeBar = FALSE) |>
     event_register("plotly_click")
@@ -519,7 +530,7 @@ output$forecast <- renderPlotly({
     add_ribbons(x = f$date, ymin = f$lo80, ymax = f$hi80, fillcolor = "rgba(27,175,122,0.15)",
                 line = list(width = 0), hoverinfo = "skip", showlegend = FALSE)
   if (nrow(t) > 0) p <- p |>
-    add_lines(x = t$date, y = t$mean, name = "Backtest forecast", line = list(color = orange, width = 2),
+    add_lines(x = t$date, y = t$mean, name = "Backtest Forecast", line = list(color = orange, width = 2),
               hovertemplate = "%{x|%b %Y}<br>Backtest: $%{y:,.0f}<extra></extra>")
   if (nrow(f_line) > 0) p <- p |>
     add_lines(x = f_line$date, y = f_line$mean, name = paste0("Projection (next ", forecast_horizon, " months)"),
@@ -558,6 +569,7 @@ output$tbl <- DT::renderDT({
     DT::datatable(rownames = FALSE, options = list(dom = "t", pageLength = 20, scrollX = TRUE))
 })
 
+
 # start of the cv plots code
 
 
@@ -571,7 +583,7 @@ cv_layout <- function(p, xaxis = list(), yaxis = list(), ...) {
     config(displayModeBar = FALSE)
 }
 
-#cuts off at the end of each fold thats chosen 
+# cuts off at the end of each fold that's chosen 
 cv_cut <- reactive({
   req(input$cv_fold)
   cv_fold_tbl$train_end[cv_fold_tbl$fold == as.integer(input$cv_fold)]
@@ -581,7 +593,7 @@ cv_sel_fc <- reactive({
   req(input$cv_region, input$cv_fold)
   filter(cv_fc_tbl, region == input$cv_region, fold == as.integer(input$cv_fold))
 })
-# MASE for chson fold and region
+# MASE for chosen fold and region
 cv_sel_acc <- reactive({
   req(input$cv_region, input$cv_fold)
   filter(cv_acc_tbl, region == input$cv_region, fold == as.integer(input$cv_fold))
@@ -613,13 +625,21 @@ output$cv_plot <- renderPlotly({
   }
   
   p |>
+<<<<<<< HEAD
+    # actual prices of the folds foretasted window
+    add_lines(x = a_test$date, y = a_test$value, name = "Forecast Horizon",
+              line = list(color = "black", width = 2, dash = "dash"),
+              hovertemplate = "%{x|%b %Y}<br>Observed: $%{y:,.0f}<extra></extra>") |>
+    add_lines(x = a_train$date, y = a_train$value, name = "Training Data",
+=======
     # actual prices of the folds forecasted window
     add_lines(x = a_test$date, y = a_test$value, name = "Actual (held out)",
               line = list(color = "black", width = 2, dash = "dash"),
               hovertemplate = "%{x|%b %Y}<br>Actual: $%{y:,.0f}<extra></extra>") |>
     add_lines(x = a_train$date, y = a_train$value, name = "Training data",
+>>>>>>> 43ab099f34577f5acb2056c5a4666193232deb10
               line = list(color = blue, width = 2.5),
-              hovertemplate = "%{x|%b %Y}<br>Actual: $%{y:,.0f}<extra></extra>") |>
+              hovertemplate = "%{x|%b %Y}<br>Observed: $%{y:,.0f}<extra></extra>") |>
     cv_layout(margin = list(l = 80, r = 20, t = 10, b = 60),
               yaxis = list(gridcolor = grid, linecolor = line_gray, ticks = "",
                            tickprefix = "$", tickformat = ",.0f", title = ""),
@@ -638,7 +658,7 @@ output$cv_mase_bar <- renderPlotly({
           hovertemplate = "%{y}<br>MASE: %{x:.2f}<extra></extra>") |>
     cv_layout(margin = list(l = 100, r = 40, t = 10, b = 40),
               xaxis = list(gridcolor = grid, linecolor = line_gray, ticks = "",
-                           title = "MASE (dotted line = 1, lower is better)"),
+                           title = "MASE (lower is better; dotted line = 1)"),
               yaxis = list(title = ""),
               shapes = list(list(type = "line", x0 = 1, x1 = 1, y0 = 0, y1 = 1, yref = "paper",
                                  line = list(color = muted, width = 1, dash = "dot"))))
@@ -663,7 +683,7 @@ output$cv_mase_trend <- renderPlotly({
   }
   p |>
     cv_layout(margin = list(l = 60, r = 20, t = 10, b = 60),
-              xaxis = list(gridcolor = grid, linecolor = line_gray, ticks = "", title = "Training window ends"),
+              xaxis = list(gridcolor = grid, linecolor = line_gray, ticks = "", title = "End Date of Fold's Training Data"),
               yaxis = list(gridcolor = grid, linecolor = line_gray, ticks = "", title = "MASE"),
               legend = list(orientation = "h", x = 0, y = -0.25, yanchor = "top"),
               shapes = list(
