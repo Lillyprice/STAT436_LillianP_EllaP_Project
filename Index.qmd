@@ -258,7 +258,7 @@ geo <- tribble(
 ```{r}
 #| context: data
 
-# range of data
+# range of data #
 last_month <- max(ts$Time)
 last_date  <- as.Date(last_month)
 first_date <- as.Date(min(ts$Time))
