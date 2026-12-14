@@ -150,9 +150,8 @@ The model was refit on all data and projected
 <strong>Reading the map</strong>
 </p>
 <ul>
-<li>Bubble size: latest median list price.</li>
-<li>Bubble color: change over the last 12 months (blue = up, red = down).</li>
-<li>Circle: analyzed region. Diamond: exploratory region.</li>
+<li>Large dots: the five analyzed regions.</li>
+<li>Small dots: the exploratory regions added to check the final model.</li>
 </ul>
 <p>
 <strong>How to use it</strong>
@@ -177,14 +176,14 @@ bslib.Sidebar.initCollapsibleAll()
 <div class="bslib-sidebar-layout html-fill-item html-fill-container" data-bslib-sidebar-open="desktop" data-bslib-sidebar-init="true" style=" --bslib-sidebar-width: 280px"><div class="main html-fill-container html-fill-item"><div class="sidebar-content html-fill-item html-fill-container">
 <div class="html-fill-item html-fill-container bslib-grid" style="display: grid; grid-template-columns: minmax(3em, 1fr) minmax(3em, 1fr);
 grid-auto-rows: minmax(0, 1fr);">
-<div class="html-fill-item html-fill-container bslib-grid" data-height="60%" style="display: grid; grid-template-rows: minmax(3em, 1fr); grid-auto-columns: minmax(0, 1fr);">
+<div class="html-fill-item html-fill-container bslib-grid" style="display: grid; grid-template-rows: minmax(3em, 1fr); grid-auto-columns: minmax(0, 1fr);">
 <div class="card cell html-fill-item html-fill-container bslib-card" data-title="Median list price index" data-bslib-card-init="" data-require-bs-caller="card()" data-full-screen="false">
 <div class="card-header"><div class="card-title html-fill-item html-fill-container"><span style="display: inline">
 Median list price index
 </span></div></div>
 <div class="card-body html-fill-item html-fill-container">
 <div class="cell-output-display html-fill-item html-fill-container">
-<div class="plotly html-widget html-widget-output shiny-report-size shiny-report-theme html-fill-item html-fill-container" id="growth_plot" style="width:100%;height:460px;"></div>
+<div class="plotly html-widget html-widget-output shiny-report-size shiny-report-theme html-fill-item html-fill-container" id="growth_plot" style="width:100%;height:75vh;"></div>
 </div>
 </div>
 <bslib-tooltip placement="auto" bsoptions="[]" data-require-bs-version="5" data-require-bs-caller="tooltip()">
@@ -193,7 +192,7 @@ Median list price index
         <svg xmlns="http://www.w3.org/2000/svg" viewbox="0 0 24 24" style="height:1em;width:1em;" aria-hidden="true" role="img"><path d="M20 5C20 4.4 19.6 4 19 4H13C12.4 4 12 3.6 12 3C12 2.4 12.4 2 13 2H21C21.6 2 22 2.4 22 3V11C22 11.6 21.6 12 21 12C20.4 12 20 11.6 20 11V5ZM4 19C4 19.6 4.4 20 5 20H11C11.6 20 12 20.4 12 21C12 21.6 11.6 22 11 22H3C2.4 22 2 21.6 2 21V13C2 12.4 2.4 12 3 12C3.6 12 4 12.4 4 13V19Z"></path></svg>
     </span>
 </bslib-tooltip><script data-bslib-card-init="">bslib.Card.initializeAllCards();</script></div>
-</div><div class="html-fill-item html-fill-container bslib-grid" data-height="40%" style="display: grid; grid-template-rows: minmax(3em, 1fr); grid-auto-columns: minmax(0, 1fr);">
+</div><div class="html-fill-item html-fill-container bslib-grid" style="display: grid; grid-template-rows: minmax(3em, 1fr); grid-auto-columns: minmax(0, 1fr);">
 <div class="card cell html-fill-item html-fill-container bslib-card" data-title="Growth ranking" data-bslib-card-init="" data-require-bs-caller="card()" data-full-screen="false">
 <div class="card-header"><div class="card-title html-fill-item html-fill-container"><span style="display: inline">
 Growth ranking
@@ -229,17 +228,11 @@ Growth ranking
 </div>
 <div class="form-group shiny-input-container">
 <label class="control-label" id="growth_regions-label" for="growth_regions">Regions</label>
-<select data-actions-box="true" data-container="body" data-count-selected-text="{0} regions selected" data-selected-text-format="count > 2" data-state-input="true" id="growth_regions" class="selectpicker form-control" autocomplete="off" multiple="multiple"><option value="Atlanta, GA">Atlanta, GA</option>
-<option value="Boston, MA">Boston, MA</option>
-<option value="Chicago, IL">Chicago, IL</option>
-<option value="Dallas, TX" selected="">Dallas, TX</option>
+<select data-actions-box="true" data-container="body" data-count-selected-text="{0} regions selected" data-selected-text-format="count > 2" data-state-input="true" id="growth_regions" class="selectpicker form-control" autocomplete="off" multiple="multiple"><option value="Dallas, TX" selected="">Dallas, TX</option>
 <option value="Denver, CO" selected="">Denver, CO</option>
 <option value="Detroit, MI" selected="">Detroit, MI</option>
-<option value="Houston, TX">Houston, TX</option>
 <option value="Los Angeles, CA" selected="">Los Angeles, CA</option>
-<option value="Minneapolis, MN">Minneapolis, MN</option>
-<option value="New York, NY" selected="">New York, NY</option>
-<option value="Washington, DC">Washington, DC</option></select>
+<option value="New York, NY" selected="">New York, NY</option></select>
 </div>
 <div class="form-group shiny-input-container">
 <div class="checkbox">
@@ -289,14 +282,14 @@ bslib.Sidebar.initCollapsibleAll()
 <div class="bslib-sidebar-layout html-fill-item html-fill-container" data-bslib-sidebar-open="desktop" data-bslib-sidebar-init="true" style=" --bslib-sidebar-width: 250px"><div class="main html-fill-container html-fill-item"><div class="sidebar-content html-fill-item html-fill-container">
 <div class="html-fill-item html-fill-container bslib-grid" style="display: grid; grid-template-columns: minmax(3em, 1fr) minmax(3em, 1fr);
 grid-auto-rows: minmax(0, 1fr);">
-<div class="html-fill-item html-fill-container bslib-grid" data-height="60%" style="display: grid; grid-template-rows: minmax(3em, 1fr); grid-auto-columns: minmax(0, 1fr);">
+<div class="html-fill-item html-fill-container bslib-grid" style="display: grid; grid-template-rows: minmax(3em, 1fr); grid-auto-columns: minmax(0, 1fr);">
 <div class="card cell html-fill-item html-fill-container bslib-card" data-title="Month-over-month change in median list price" data-bslib-card-init="" data-require-bs-caller="card()" data-full-screen="false">
 <div class="card-header"><div class="card-title html-fill-item html-fill-container"><span style="display: inline">
 Month-over-month change in median list price
 </span></div></div>
 <div class="card-body html-fill-item html-fill-container">
 <div class="cell-output-display html-fill-item html-fill-container">
-<div class="plotly html-widget html-widget-output shiny-report-size shiny-report-theme html-fill-item html-fill-container" id="mom_plot" style="width:100%;height:460px;"></div>
+<div class="plotly html-widget html-widget-output shiny-report-size shiny-report-theme html-fill-item html-fill-container" id="mom_plot" style="width:100%;height:75vh;"></div>
 </div>
 </div>
 <bslib-tooltip placement="auto" bsoptions="[]" data-require-bs-version="5" data-require-bs-caller="tooltip()">
@@ -305,7 +298,7 @@ Month-over-month change in median list price
         <svg xmlns="http://www.w3.org/2000/svg" viewbox="0 0 24 24" style="height:1em;width:1em;" aria-hidden="true" role="img"><path d="M20 5C20 4.4 19.6 4 19 4H13C12.4 4 12 3.6 12 3C12 2.4 12.4 2 13 2H21C21.6 2 22 2.4 22 3V11C22 11.6 21.6 12 21 12C20.4 12 20 11.6 20 11V5ZM4 19C4 19.6 4.4 20 5 20H11C11.6 20 12 20.4 12 21C12 21.6 11.6 22 11 22H3C2.4 22 2 21.6 2 21V13C2 12.4 2.4 12 3 12C3.6 12 4 12.4 4 13V19Z"></path></svg>
     </span>
 </bslib-tooltip><script data-bslib-card-init="">bslib.Card.initializeAllCards();</script></div>
-</div><div class="html-fill-item html-fill-container bslib-grid" data-height="40%" style="display: grid; grid-template-rows: minmax(3em, 1fr); grid-auto-columns: minmax(0, 1fr);">
+</div><div class="html-fill-item html-fill-container bslib-grid" style="display: grid; grid-template-rows: minmax(3em, 1fr); grid-auto-columns: minmax(0, 1fr);">
 <div class="card cell html-fill-item html-fill-container bslib-card" data-title="Recent and projected monthly change" data-bslib-card-init="" data-require-bs-caller="card()" data-full-screen="false">
 <div class="card-header"><div class="card-title html-fill-item html-fill-container"><span style="display: inline">
 Recent and projected monthly change
@@ -327,17 +320,11 @@ Recent and projected monthly change
 <div class="cell-output-display no-overflow-x">
 <div class="form-group shiny-input-container">
 <label class="control-label" id="mom_regions-label" for="mom_regions">Regions</label>
-<select data-actions-box="true" data-container="body" data-count-selected-text="{0} regions selected" data-selected-text-format="count > 2" data-state-input="true" id="mom_regions" class="selectpicker form-control" autocomplete="off" multiple="multiple"><option value="Atlanta, GA" selected="">Atlanta, GA</option>
-<option value="Boston, MA" selected="">Boston, MA</option>
-<option value="Chicago, IL" selected="">Chicago, IL</option>
-<option value="Dallas, TX" selected="">Dallas, TX</option>
+<select data-actions-box="true" data-container="body" data-count-selected-text="{0} regions selected" data-selected-text-format="count > 2" data-state-input="true" id="mom_regions" class="selectpicker form-control" autocomplete="off" multiple="multiple"><option value="Dallas, TX" selected="">Dallas, TX</option>
 <option value="Denver, CO" selected="">Denver, CO</option>
 <option value="Detroit, MI" selected="">Detroit, MI</option>
-<option value="Houston, TX" selected="">Houston, TX</option>
 <option value="Los Angeles, CA" selected="">Los Angeles, CA</option>
-<option value="Minneapolis, MN" selected="">Minneapolis, MN</option>
-<option value="New York, NY" selected="">New York, NY</option>
-<option value="Washington, DC" selected="">Washington, DC</option></select>
+<option value="New York, NY" selected="">New York, NY</option></select>
 </div>
 <div class="form-group shiny-input-container no-baseline">
 <label class="control-label" id="mom_range-label" for="mom_range">Months</label>
@@ -364,7 +351,7 @@ bslib.Sidebar.initCollapsibleAll()
 <div class="bslib-sidebar-layout html-fill-item html-fill-container" data-bslib-sidebar-open="desktop" data-bslib-sidebar-init="true" style=" --bslib-sidebar-width: 280px"><div class="main html-fill-container html-fill-item"><div class="sidebar-content html-fill-item html-fill-container">
 <div class="html-fill-item html-fill-container bslib-grid" style="display: grid; grid-template-columns: minmax(3em, 1fr) minmax(3em, 1fr);
 grid-auto-rows: minmax(0, 1fr);">
-<div class="html-fill-item html-fill-container bslib-grid" data-height="60%" style="display: grid; grid-template-rows: minmax(3em, 1fr); grid-auto-columns: minmax(0, 1fr);">
+<div class="html-fill-item html-fill-container bslib-grid" style="display: grid; grid-template-rows: minmax(3em, 1fr); grid-auto-columns: minmax(0, 1fr);">
 <div class="card cell html-fill-item html-fill-container bslib-card" data-title="Estimated monthly mortgage payment over time" data-bslib-card-init="" data-require-bs-caller="card()" data-full-screen="false">
 <div class="card-header"><div class="card-title html-fill-item html-fill-container"><span style="display: inline">
 Estimated monthly mortgage payment over time
@@ -372,7 +359,7 @@ Estimated monthly mortgage payment over time
 <div class="card-body html-fill-item html-fill-container">
 <div class="cell-output-display html-fill-item html-fill-container no-overflow-x">
 <div id="mort_head" class="shiny-html-output html-fill-item html-fill-container"></div>
-<div class="plotly html-widget html-widget-output shiny-report-size shiny-report-theme html-fill-item html-fill-container" id="mort_plot" style="width:100%;height:420px;"></div>
+<div class="plotly html-widget html-widget-output shiny-report-size shiny-report-theme html-fill-item html-fill-container" id="mort_plot" style="width:100%;height:75vh;"></div>
 <p class="fc-note">The chart applies the sidebar settings (rate, down payment, term) to every month; dotted lines use projected prices.</p>
 </div>
 </div>
@@ -382,7 +369,7 @@ Estimated monthly mortgage payment over time
         <svg xmlns="http://www.w3.org/2000/svg" viewbox="0 0 24 24" style="height:1em;width:1em;" aria-hidden="true" role="img"><path d="M20 5C20 4.4 19.6 4 19 4H13C12.4 4 12 3.6 12 3C12 2.4 12.4 2 13 2H21C21.6 2 22 2.4 22 3V11C22 11.6 21.6 12 21 12C20.4 12 20 11.6 20 11V5ZM4 19C4 19.6 4.4 20 5 20H11C11.6 20 12 20.4 12 21C12 21.6 11.6 22 11 22H3C2.4 22 2 21.6 2 21V13C2 12.4 2.4 12 3 12C3.6 12 4 12.4 4 13V19Z"></path></svg>
     </span>
 </bslib-tooltip><script data-bslib-card-init="">bslib.Card.initializeAllCards();</script></div>
-</div><div class="html-fill-item html-fill-container bslib-grid" data-height="40%" style="display: grid; grid-template-rows: minmax(3em, 1fr); grid-auto-columns: minmax(0, 1fr);">
+</div><div class="html-fill-item html-fill-container bslib-grid" style="display: grid; grid-template-rows: minmax(3em, 1fr); grid-auto-columns: minmax(0, 1fr);">
 <div class="card cell html-fill-item html-fill-container bslib-card" data-title="Payment breakdown for the selected month" data-bslib-card-init="" data-require-bs-caller="card()" data-full-screen="false">
 <div class="card-header"><div class="card-title html-fill-item html-fill-container"><span style="display: inline">
 Payment breakdown for the selected month
@@ -491,14 +478,14 @@ bslib.Sidebar.initCollapsibleAll()
 <div class="bslib-sidebar-layout html-fill-item html-fill-container" data-bslib-sidebar-open="desktop" data-bslib-sidebar-init="true" style=" --bslib-sidebar-width: 300px"><div class="main html-fill-container html-fill-item"><div class="sidebar-content html-fill-item html-fill-container">
 <div class="html-fill-item html-fill-container bslib-grid" style="display: grid; grid-template-columns: minmax(3em, 1fr) minmax(3em, 1fr) minmax(3em, 1fr);
 grid-auto-rows: minmax(0, 1fr);">
-<div class="html-fill-item html-fill-container bslib-grid" data-height="55%" style="display: grid; grid-template-rows: minmax(3em, 1fr); grid-auto-columns: minmax(0, 1fr);">
+<div class="html-fill-item html-fill-container bslib-grid" style="display: grid; grid-template-rows: minmax(3em, 1fr); grid-auto-columns: minmax(0, 1fr);">
 <div class="card cell html-fill-item html-fill-container bslib-card" data-title="Cross-Validation Process" data-bslib-card-init="" data-require-bs-caller="card()" data-full-screen="false">
 <div class="card-header"><div class="card-title html-fill-item html-fill-container"><span style="display: inline">
 Cross-Validation Process
 </span></div></div>
 <div class="card-body html-fill-item html-fill-container">
 <div class="cell-output-display html-fill-item html-fill-container">
-<div class="plotly html-widget html-widget-output shiny-report-size shiny-report-theme html-fill-item html-fill-container" id="cv_plot" style="width:100%;height:440px;"></div>
+<div class="plotly html-widget html-widget-output shiny-report-size shiny-report-theme html-fill-item html-fill-container" id="cv_plot" style="width:100%;height:75vh;"></div>
 <p class="fc-note"><b>Blue:</b> data the models were trained on for this fold. <b>Gray dashed:</b> actual prices for the next twelve months.  Colored lines are each model's forecast with 80% bands; MASE for this fold is in the legend (lower is better).</p>
 </div>
 </div>
@@ -508,14 +495,14 @@ Cross-Validation Process
         <svg xmlns="http://www.w3.org/2000/svg" viewbox="0 0 24 24" style="height:1em;width:1em;" aria-hidden="true" role="img"><path d="M20 5C20 4.4 19.6 4 19 4H13C12.4 4 12 3.6 12 3C12 2.4 12.4 2 13 2H21C21.6 2 22 2.4 22 3V11C22 11.6 21.6 12 21 12C20.4 12 20 11.6 20 11V5ZM4 19C4 19.6 4.4 20 5 20H11C11.6 20 12 20.4 12 21C12 21.6 11.6 22 11 22H3C2.4 22 2 21.6 2 21V13C2 12.4 2.4 12 3 12C3.6 12 4 12.4 4 13V19Z"></path></svg>
     </span>
 </bslib-tooltip><script data-bslib-card-init="">bslib.Card.initializeAllCards();</script></div>
-</div><div class="html-fill-item html-fill-container bslib-grid" data-height="30%" style="display: grid; grid-template-rows: minmax(3em, 1fr) minmax(3em, 1fr); grid-auto-columns: minmax(0, 1fr);">
+</div><div class="html-fill-item html-fill-container bslib-grid" style="display: grid; grid-template-rows: minmax(3em, 1fr) minmax(3em, 1fr); grid-auto-columns: minmax(0, 1fr);">
 <div class="card cell html-fill-item html-fill-container bslib-card" data-title="MASE of Fold's Forecast" data-bslib-card-init="" data-require-bs-caller="card()" data-full-screen="false">
 <div class="card-header"><div class="card-title html-fill-item html-fill-container"><span style="display: inline">
 MASE of Fold’s Forecast
 </span></div></div>
 <div class="card-body html-fill-item html-fill-container">
 <div class="cell-output-display html-fill-item html-fill-container">
-<div class="plotly html-widget html-widget-output shiny-report-size shiny-report-theme html-fill-item html-fill-container" id="cv_mase_bar" style="width:100%;height:400px;"></div>
+<div class="plotly html-widget html-widget-output shiny-report-size shiny-report-theme html-fill-item html-fill-container" id="cv_mase_bar" style="width:100%;height:380px;"></div>
 </div>
 </div>
 <bslib-tooltip placement="auto" bsoptions="[]" data-require-bs-version="5" data-require-bs-caller="tooltip()">
@@ -530,7 +517,7 @@ MASE Across All Folds
 </span></div></div>
 <div class="card-body html-fill-item html-fill-container">
 <div class="cell-output-display html-fill-item html-fill-container">
-<div class="plotly html-widget html-widget-output shiny-report-size shiny-report-theme html-fill-item html-fill-container" id="cv_mase_trend" style="width:100%;height:400px;"></div>
+<div class="plotly html-widget html-widget-output shiny-report-size shiny-report-theme html-fill-item html-fill-container" id="cv_mase_trend" style="width:100%;height:380px;"></div>
 </div>
 </div>
 <bslib-tooltip placement="auto" bsoptions="[]" data-require-bs-version="5" data-require-bs-caller="tooltip()">
@@ -539,7 +526,7 @@ MASE Across All Folds
         <svg xmlns="http://www.w3.org/2000/svg" viewbox="0 0 24 24" style="height:1em;width:1em;" aria-hidden="true" role="img"><path d="M20 5C20 4.4 19.6 4 19 4H13C12.4 4 12 3.6 12 3C12 2.4 12.4 2 13 2H21C21.6 2 22 2.4 22 3V11C22 11.6 21.6 12 21 12C20.4 12 20 11.6 20 11V5ZM4 19C4 19.6 4.4 20 5 20H11C11.6 20 12 20.4 12 21C12 21.6 11.6 22 11 22H3C2.4 22 2 21.6 2 21V13C2 12.4 2.4 12 3 12C3.6 12 4 12.4 4 13V19Z"></path></svg>
     </span>
 </bslib-tooltip><script data-bslib-card-init="">bslib.Card.initializeAllCards();</script></div>
-</div><div class="html-fill-item html-fill-container bslib-grid" data-height="15%" style="display: grid; grid-template-rows: minmax(3em, 1fr); grid-auto-columns: minmax(0, 1fr);">
+</div><div class="html-fill-item html-fill-container bslib-grid" style="display: grid; grid-template-rows: minmax(3em, 1fr); grid-auto-columns: minmax(0, 1fr);">
 <div class="card cell html-fill-item html-fill-container bslib-card" data-title="Model comparison across all analyzed regions and folds" data-bslib-card-init="" data-require-bs-caller="card()" data-full-screen="false">
 <div class="card-header"><div class="card-title html-fill-item html-fill-container"><span style="display: inline">
 Model comparison across all analyzed regions and folds
@@ -665,6 +652,7 @@ bslib.Sidebar.initCollapsibleAll()
 </div>
 <p>
 <script type="application/shiny-prerendered" data-context="server-start">
+library(shiny)         # app framework: inputs, outputs, reactivity
 library(shinyWidgets) 
 library(plotly)        
 library(dplyr)         
@@ -1009,8 +997,9 @@ month_labels <- format(month_dates, "%b %Y")
 month_lookup <- setNames(month_dates, month_labels)
 last_label   <- format(last_date, "%b %Y")
  
-# set the colors for the regions
-reg_cols <- setNames(region_palette[seq_along(regs)], regs)
+# set the colors for the regions: the five analyzed regions get the first five colors, the exploratory regions the rest
+reg_order <- c(sort(core_regions), sort(setdiff(regs, core_regions)))
+reg_cols  <- setNames(region_palette[seq_along(reg_order)], reg_order)
  
 # monthly principal & interest on a loan (standard amortization formula)
 # loan = amount borrowed, rate_pct = yearly interest rate in %, years = loan term
@@ -1065,59 +1054,42 @@ output$main <- renderUI({
   }
 })
  
-# bubble map of the regions
-# size = latest median list price, color = change over the last 12 months, shape = analyzed
+# map of the regions (original design): blue dots, large = analyzed region, small = exploratory region
 output$map <- renderPlotly({
-  # bubble size in pixels: square root so bubble AREA grows with price; largest price = 40 px
-  regions$size <- 40 * sqrt(regions$latest_value / max(regions$latest_value))
-  # color limits centered at 0 so no change is white, gains are blue, losses are red
-  lim <- max(abs(regions$change_12m)) * 100
-  div_scale <- list(c(0, "#c0392b"), c(0.5, "#f7f7f7"), c(1, blue))
- 
-  # adds one group of bubbles (analyzed or exploratory) to the map
-  add_group <- function(p, d, symbol, name, showscale) {
-    add_trace(p,
-      type = "scattergeo", mode = "markers+text",   # markers+text in one trace keeps each label next to (not on) its bubble
-      lon = d$lon, lat = d$lat, key = d$region, name = name,
-      # label next to the bubble
-      text = d$label, textposition = d$textpos, textfont = list(size = 13, color = ink),
-      # hover box
-      hovertext = paste0("<b>", d$region, "<\u002fb><br>Latest median: ", usd(d$latest_value),
-                         "<br>Last 12 months: ", pct(d$change_12m),
-                         "<br><i>Click to see the forecast<\u002fi>"),
-      hoverinfo = "text",
-      # bubble formatting
-      marker = list(size = d$size, symbol = symbol, opacity = 0.95,
-                    color = d$change_12m * 100, colorscale = div_scale, cmin = -lim, cmax = lim,
-                    line = list(color = ink, width = 1),   # dark outline
-                    showscale = showscale,                  
-                    colorbar = list(title = list(text = "Last 12<br>months"), ticksuffix = "%",
-                                    len = 0.5, thickness = 12, x = 1, y = 0.5)))
-  }
- 
   plot_ly(source = "map") |>
-    add_group(filter(regions, core),  "circle",  "Analyzed region",    TRUE) |>
-    add_group(filter(regions, !core), "diamond", "Exploratory region", FALSE) |>
-    layout(font = base_font,
-          # white background, light gray state lines, dark border around the panel
-           paper_bgcolor = "white", plot_bgcolor = "white",
-           margin = list(l = 10, r = 10, t = 10, b = 10),
+    # dots and labels in ONE trace: with mode = "markers+text", plotly places each label
+    # beside its dot (pushed out by the dot's size) instead of on top of it, so names don't overlap the dots
+    add_trace(type = "scattergeo", mode = "markers+text",
+              lon = regions$lon, lat = regions$lat,
+              key = regions$region,            # region name attached to each dot, read by the click observer
+              showlegend = FALSE,
+              # label next to the dot; textpos (set in the geo table) picks the side so labels don't collide
+              text = regions$label, textposition = regions$textpos,
+              textfont = list(size = 13, color = ink),
+              # hover box (hovertext is used for hover, text is used for the label)
+              hovertext = paste0("<b>", regions$region, "<\u002fb><br>", usd(regions$latest_value),
+                                 "<br>Last 12 months: ", pct(regions$change_12m),
+                                 "<br><i>Click to see the forecast<\u002fi>"),
+              hoverinfo = "text",
+              # analyzed regions larger and solid, exploratory regions smaller and lighter
+              marker = list(size = ifelse(regions$core, 24, 17),
+                            color = blue,
+                            opacity = ifelse(regions$core, 1, 0.8),
+                            line = list(color = "white", width = 2))) |>  # white outline around each dot
+    layout(font = base_font, paper_bgcolor = "rgba(0,0,0,0)", plot_bgcolor = "rgba(0,0,0,0)",
+           margin = list(l = 0, r = 0, t = 0, b = 0),
+           # U.S. map: gray land, white state borders, no lakes or country borders, transparent background
            geo = list(scope = "usa", projection = list(type = "albers usa"),
-                      domain = list(x = c(0, 0.92), y = c(0.06, 0.92)),
-                      showland = TRUE, landcolor = "white",
-                      showsubunits = TRUE, subunitcolor = "#bdbdbd", subunitwidth = 0.8,
-                      showcoastlines = TRUE, coastlinecolor = "#7f7f7f",
-                      showlakes = FALSE, showcountries = FALSE, bgcolor = "white"),
-           shapes = list(list(type = "rect", xref = "paper", yref = "paper", x0 = 0, x1 = 1, y0 = 0, y1 = 1,
-                              line = list(color = "#333333", width = 1))),
-           # shape legend (analyzed vs exploratory), bubbles drawn at one size in the legend
-           legend = list(orientation = "h", x = 0.02, y = 0.02, xanchor = "left", yanchor = "bottom",
-                         itemsizing = "constant", bgcolor = "rgba(255,255,255,0.8)"),
+                      domain = list(x = c(0, 1), y = c(0.05, 0.93)),   # leave room for the title and note
+                      showland = TRUE, landcolor = "#dcdbd3", showsubunits = TRUE,
+                      subunitcolor = "#fcfcfb", subunitwidth = 1.2, showlakes = FALSE,
+                      showcountries = FALSE, bgcolor = "rgba(0,0,0,0)"),
+           # title above the map and note below it
            annotations = list(
-             ann("<b>Click a region<\u002fb> to see its median list price forecast", 0.46, 0.99,
+             ann("<b>Click a region<\u002fb> to see its median list price forecast", 0.5, 1.0,
                  xanchor = "center", size = 18, color = ink),
-             ann("Bubble size = latest median list price", 0.98, 0.04,
-                 xanchor = "right", yanchor = "bottom", size = 12, color = muted))) |>
+             ann("Large dots: analyzed regions   |   small dots: exploratory regions", 0.5, 0.0,
+                 xanchor = "center", yanchor = "bottom", size = 12, color = muted))) |>
     config(displayModeBar = FALSE) |>
     event_register("plotly_click")   # lets the click observer above receive clicks
 })
